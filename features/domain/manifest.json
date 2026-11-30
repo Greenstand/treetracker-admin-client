@@ -29,11 +29,14 @@
       ],
       "sources": [
         "src/features/domain/Dashboard.js",
-        "src/features/domain/ProjectCoverageMap.js"
+        "src/features/domain/ProjectCoverageMap.js",
+        "src/features/domain/DashboardInsights.js",
+        "api:src/domain/dashboardInsights.ts"
       ],
       "tests": [
         "api:src/domain/service.test.ts",
-        "api:src/domain/dashboard.test.ts"
+        "api:src/domain/dashboard.test.ts",
+        "api:src/domain/dashboardInsights.test.ts"
       ]
     },
     {

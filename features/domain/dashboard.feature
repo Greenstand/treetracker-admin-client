@@ -8,7 +8,7 @@ Feature: Organization and platform dashboard
     Given Organization A has projects, growers, active processed captures and tracking sessions
     When its member opens Dashboard
     Then the dashboard shows Organization A's counts for those resources
-    And recent sessions show the grower, UTC start time and assigned project
+    And sessions awaiting review show the grower, UTC start or upload time, assigned project and pending capture count
     And Organization B's activity is excluded
 
   @UC-DASH-002 @implemented
@@ -26,9 +26,9 @@ Feature: Organization and platform dashboard
 
   @UC-DASH-004 @implemented
   Scenario: Distinguish an empty dashboard from a failed request
-    Given an organization's dashboard request succeeds with no recent sessions
+    Given an organization's dashboard request succeeds with no sessions awaiting review
     When Dashboard is displayed
-    Then the recent activity section reports no recent sessions
+    Then the recent activity section reports no sessions awaiting review
     But if the request fails an error and retry action are shown
 
   @UC-DASH-005 @pending
@@ -50,7 +50,35 @@ Feature: Organization and platform dashboard
     And another organization's projects and sessions are excluded
 
   @UC-DASH-007 @implemented
-  Scenario: Open session verification from recent dashboard activity
+  Scenario: Open session verification from the dashboard review queue
     Given the user has capture verification permission
-    When they select Verify session in recent sessions
+    When they select Verify session in the awaiting-review queue
     Then verification opens with that complete session identifier selected
+
+  @UC-DASH-008 @implemented
+  Scenario: Show total-managed quota usage without inventing subscription limits
+    Given the organization has managed captures, growers and projects
+    When Dashboard loads quota usage
+    Then used and allowed amounts are shown for its recognized subscription
+    And over-quota resources are red with an upgrade link
+    And billing lookup failure preserves usage but leaves limits unknown
+
+  @UC-DASH-009 @implemented
+  Scenario: Show project progress with distinct capture and tree targets
+    Given an organization project has capture and tree targets
+    When Dashboard loads project progress
+    Then raw and processed versions of the same capture count only once
+    And captures include all submission review statuses
+    And tree progress counts distinct active trees linked to the project's active processed captures
+    And missing targets are shown as not configured rather than zero targets
+
+  @UC-DASH-010 @implemented
+  Scenario: Report only authorized recorded unpaid earnings
+    Given an authorized organization administrator has Base or Crown access
+    When Dashboard requests recorded payments owed
+    Then only active calculated earnings without payment timestamps and linked to the organization's contracts are included
+    And balances in different currencies remain separate
+    And paid, cancelled, inactive and unlinked records are excluded
+    And an empty result is not presented as proof that nothing is owed
+    And a failed request is not converted to a zero balance
+    And verification-only staff and lower-tier organizations cannot read payment balances

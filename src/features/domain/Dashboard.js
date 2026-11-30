@@ -1,3 +1,8 @@
+import {
+  DashboardQuota,
+  DashboardProjectProgress,
+  DashboardPayments,
+} from './DashboardInsights';
 import ProjectCoverageMap from './ProjectCoverageMap';
 import React from 'react';
 import {
@@ -31,7 +36,7 @@ export default function Dashboard() {
             View growers
           </Button>
         </Metric>
-        <Metric title="Captures" value={data.captures}>
+        <Metric title="Processed captures" value={data.captures}>
           <Button component={Link} to="/captures">
             View captures
           </Button>
@@ -42,6 +47,13 @@ export default function Dashboard() {
           </Button>
         </Metric>
       </Grid>
+      <Box mt={4}>
+        <Paper variant="outlined">
+          <Box p={4}>
+            <DashboardQuota />
+          </Box>
+        </Paper>
+      </Box>
       <Box mt={5}>
         <Paper variant="outlined">
           <Box p={4}>
@@ -53,10 +65,15 @@ export default function Dashboard() {
         <Paper variant="outlined">
           <Box p={5}>
             <Typography component="h2" variant="h6">
-              Recent sessions
+              Sessions awaiting review
+            </Typography>
+            <Typography color="textSecondary">
+              {Number(data.awaitingReviewCount || 0).toLocaleString()} sessions
+              · {Number(data.pendingCaptureCount || 0).toLocaleString()}{' '}
+              captures awaiting review. Oldest uploads first.
             </Typography>
             <List>
-              {(data.recentSessions || []).map((row) => (
+              {(data.awaitingReview || []).map((row) => (
                 <ListItem key={row.id} divider>
                   <ListItemText
                     primary={row.grower_name || 'Grower name unavailable'}
@@ -65,7 +82,10 @@ export default function Dashboard() {
                         ? 'Started ' + dateTime(row.start_time)
                         : 'Uploaded ' + dateTime(row.uploaded_at)) +
                       ' UTC · ' +
-                      (row.project_name || 'No project assigned')
+                      (row.project_name || 'No project assigned') +
+                      ' · ' +
+                      Number(row.pending_captures).toLocaleString() +
+                      ' captures awaiting review'
                     }
                   />
                   {domain.permissions?.includes('verify_captures') && (
@@ -82,11 +102,25 @@ export default function Dashboard() {
             </List>
             {!query.isFetching &&
               !query.error &&
-              !data.recentSessions?.length && (
+              !data.awaitingReview?.length && (
                 <Typography color="textSecondary">
-                  No recent sessions.
+                  No sessions awaiting review.
                 </Typography>
               )}
+          </Box>
+        </Paper>
+      </Box>
+      <Box mt={4}>
+        <Paper variant="outlined">
+          <Box p={4}>
+            <DashboardProjectProgress />
+          </Box>
+        </Paper>
+      </Box>
+      <Box mt={4}>
+        <Paper variant="outlined">
+          <Box p={4}>
+            <DashboardPayments />
           </Box>
         </Paper>
       </Box>
