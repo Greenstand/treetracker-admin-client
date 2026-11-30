@@ -48,6 +48,11 @@ export default function CaptureTagPicker({
         forcePopupIcon
         openOnFocus
         freeSolo
+        noOptionsText={
+          projectOnly
+            ? 'No matching tags have been used in this project yet.'
+            : 'No matching organization tags yet.'
+        }
         clearOnBlur={false}
         disabled={disabled || !organizationId}
         options={(query.data?.rows || []).map((tag) => tag.name)}
@@ -97,6 +102,27 @@ export default function CaptureTagPicker({
           }
           label="Suggest tags used in this project"
         />
+      )}
+      {organizationId && (
+        <Typography
+          role="status"
+          aria-live="polite"
+          variant="caption"
+          display="block"
+          color="textSecondary"
+        >
+          {query.isFetching
+            ? 'Loading tag suggestions…'
+            : query.error
+            ? 'Tag suggestions could not be loaded.'
+            : `${query.data?.rows?.length || 0}${
+                query.data?.hasNext ? '+' : ''
+              } matching ${
+                projectOnly ? 'project' : 'organization'
+              } tag suggestions.`}
+          {projectOnly &&
+            ' Only tags previously saved on approved captures in this project are suggested. If every matching tag was used here, the list stays the same.'}
+        </Typography>
       )}
       <Typography variant="caption" color="textSecondary">
         Tags belong to the organization. The project option narrows suggestions

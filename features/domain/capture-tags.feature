@@ -50,3 +50,11 @@ Feature: Organization capture tags and project suggestions
     Then it does not request an all-organization dictionary
     And choosing a different organization clears selected and pending tag text
     And platform callers must also provide one authorized organization to list tags
+
+  @UC-TAG-007 @implemented
+  Scenario: Explain the visible suggestion scope
+    Given the verifier can choose project-scoped tag suggestions
+    When the project checkbox is toggled
+    Then the picker identifies project or organization suggestions and their matching count
+    And it explains why the list can stay unchanged when all matching tags were used in that project
+    And newly approved capture tags remain available for that project's suggestions

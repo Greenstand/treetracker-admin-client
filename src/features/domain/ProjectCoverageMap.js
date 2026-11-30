@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Box, Typography } from '@material-ui/core';
+import { Box, Button, Typography } from '@material-ui/core';
 import { Alert } from '@material-ui/lab';
 import { useDomain, useDomainData } from './DomainContext';
 import { QueryState } from './shared';
@@ -13,6 +13,7 @@ const colors = [
 ];
 function CoverageMap({ rows }) {
   const container = useRef(null),
+    controls = useRef({ map: null, projects: new Map(), all: null }),
     [error, setError] = useState(''),
     [tilesFailed, setTilesFailed] = useState(false);
   useEffect(() => {
@@ -23,7 +24,7 @@ function CoverageMap({ rows }) {
     import('leaflet')
       .then((L) => {
         if (cancelled) return;
-        map = L.map(container.current, { scrollWheelZoom: false });
+        map = L.map(container.current, { scrollWheelZoom: false, maxZoom: 22 });
         L.tileLayer(
           process.env.REACT_APP_MAP_TILE_URL ||
             'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
@@ -31,7 +32,8 @@ function CoverageMap({ rows }) {
             attribution:
               process.env.REACT_APP_MAP_ATTRIBUTION ||
               '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-            maxZoom: 19,
+            maxZoom: 22,
+            maxNativeZoom: 19,
           }
         )
           .on('tileerror', () => {
@@ -39,19 +41,59 @@ function CoverageMap({ rows }) {
           })
           .addTo(map);
         const layers = L.featureGroup();
+        const markers = L.layerGroup().addTo(map);
+        map.on('zoomend', () => {
+          if (map.getZoom() >= 17) map.removeLayer(markers);
+          else if (!map.hasLayer(markers)) markers.addTo(map);
+        });
         rows.forEach((row, index) => {
           if (!row.geometry) return;
           const color = colors[index % colors.length];
           const label = document.createElement('span');
           label.textContent = row.name;
           L.geoJSON(row.geometry, {
-            style: { color, weight: 2, fillOpacity: 0.14 },
+            style: { color, weight: 3, fillOpacity: 0.22 },
           })
             .bindTooltip(label)
             .addTo(layers);
+
+          const polygons =
+            row.geometry.type === 'Polygon'
+              ? [row.geometry.coordinates]
+              : row.geometry.type === 'MultiPolygon'
+              ? row.geometry.coordinates
+              : [];
+          const firstRing = polygons[0]?.[0];
+          if (firstRing?.length)
+            controls.current.projects.set(
+              row.id,
+              L.latLngBounds(firstRing.map(([lon, lat]) => [lat, lon]))
+            );
+          polygons.forEach((polygon) => {
+            const coordinate = polygon[0]?.[0];
+            if (!coordinate) return;
+            const position = [coordinate[1], coordinate[0]];
+            const markerLabel = document.createElement('span');
+            markerLabel.textContent = row.name + ' — click to zoom to coverage';
+            L.circleMarker(position, {
+              radius: 6,
+              color,
+              fillColor: color,
+              fillOpacity: 0.85,
+              weight: 2,
+            })
+              .bindTooltip(markerLabel)
+              .on('click', () => map.setView(position, 22))
+              .addTo(markers);
+          });
         });
         layers.addTo(map);
         const bounds = layers.getBounds();
+        controls.current = {
+          map,
+          projects: controls.current.projects,
+          all: bounds,
+        };
         if (bounds.isValid())
           map.fitBounds(bounds, { padding: [25, 25], maxZoom: 16 });
         else map.setView([0, 0], 2);
@@ -63,6 +105,7 @@ function CoverageMap({ rows }) {
     return () => {
       cancelled = true;
       if (map) map.remove();
+      controls.current = { map: null, projects: new Map(), all: null };
     };
   }, [rows]);
   return (
@@ -74,6 +117,41 @@ function CoverageMap({ rows }) {
           shown.
         </Alert>
       )}
+      <Box mb={1} display="flex" flexWrap="wrap" style={{ gap: 8 }}>
+        <Button
+          size="small"
+          variant="outlined"
+          onClick={() => {
+            const c = controls.current;
+            if (c.map && c.all?.isValid())
+              c.map.fitBounds(c.all, { padding: [25, 25], maxZoom: 22 });
+          }}
+        >
+          Show all coverage
+        </Button>
+        {rows
+          .filter((row) => row.geometry?.coordinates?.length)
+          .map((row) => (
+            <Button
+              key={row.id}
+              size="small"
+              variant="outlined"
+              onClick={() => {
+                const c = controls.current,
+                  b = c.projects.get(row.id);
+                if (c.map && b?.isValid())
+                  c.map.fitBounds(b, { padding: [25, 25], maxZoom: 22 });
+              }}
+            >
+              Focus {row.name}
+            </Button>
+          ))}
+      </Box>
+      <Typography variant="caption" display="block">
+        Dots keep small coverage areas visible at overview zoom. Click a dot to
+        inspect its outline. Focus jumps to one recorded area of a project; dots
+        do not represent individual captures.
+      </Typography>
       <div
         ref={container}
         role="region"

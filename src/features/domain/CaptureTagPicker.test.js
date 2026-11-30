@@ -1,3 +1,4 @@
+import '@testing-library/jest-dom/extend-expect';
 import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import CaptureTagPicker from './CaptureTagPicker';
@@ -60,4 +61,29 @@ it('allows a new name and disables the dictionary without an organization', () =
     false,
     true
   );
+});
+
+it('changes the visible suggestion scope and excludes organization-only tags when project filtering is selected', () => {
+  useDomainData.mockImplementation((_path, params) => ({
+    data: {
+      rows: params.projectId
+        ? [{ name: 'Project survey' }]
+        : [{ name: 'Project survey' }, { name: 'Other project tag' }],
+    },
+  }));
+  render(<CaptureTagPicker {...props} />);
+  expect(screen.getByRole('status')).toHaveTextContent(
+    '2 matching organization tag suggestions'
+  );
+  fireEvent.click(screen.getByLabelText('Suggest tags used in this project'));
+  expect(screen.getByRole('status')).toHaveTextContent(
+    '1 matching project tag suggestions'
+  );
+  fireEvent.click(screen.getByRole('button', { name: 'Open' }));
+  expect(
+    screen.getByRole('option', { name: 'Project survey' })
+  ).toBeInTheDocument();
+  expect(
+    screen.queryByRole('option', { name: 'Other project tag' })
+  ).not.toBeInTheDocument();
 });

@@ -44,6 +44,8 @@ Feature: Organization and platform dashboard
     When Dashboard loads the project map
     Then the map combines recorded outlines by project without loading individual captures
     And project names identify their outlines
+    And overview dots keep small recorded areas visible at distant zoom
+    And a dot or project focus action zooms to a recorded footprint without changing stored geometry
     And coverage is explicitly distinguished from defined project boundaries and planted area
     And projects without geometry are identified without invented locations
     And a platform administrator must select an organization before requesting project coverage
