@@ -84,3 +84,19 @@ Feature: Contracts and authorized documents
     And the view offers subscription upgrade guidance
     And Base and Crown access still requires the user's organization permissions
     And Greenstand platform administrators retain operational access
+
+  @UC-CON-011 @implemented
+  Scenario: Keep contract mutation rules in the owning service
+    Given the admin panel sends an authorized contract or agreement mutation
+    When the admin API forwards it to the contract service
+    Then the original bearer identity is independently verified by the owning service
+    And the owning service enforces organization, subscription, role and lifecycle rules
+    And legacy contract write routes cannot bypass approval or audit rules
+    And forged actor headers never determine the audit reviewer
+
+  @UC-CON-012 @implemented
+  Scenario: Fail safely when the contract service is unavailable
+    Given the owning contract service is unavailable or unconfigured
+    When the admin API receives a contract mutation
+    Then it reports service unavailability
+    And no fallback database write or automatic mutation retry is attempted
