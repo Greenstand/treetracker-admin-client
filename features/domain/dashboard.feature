@@ -8,7 +8,7 @@ Feature: Organization and platform dashboard
     Given Organization A has projects, growers, active processed captures and tracking sessions
     When its member opens Dashboard
     Then the dashboard shows Organization A's counts for those resources
-    And recent capture uploads show the grower, UTC timestamp and matching state
+    And recent sessions show the grower, UTC start time and assigned project
     And Organization B's activity is excluded
 
   @UC-DASH-002 @implemented
@@ -26,9 +26,9 @@ Feature: Organization and platform dashboard
 
   @UC-DASH-004 @implemented
   Scenario: Distinguish an empty dashboard from a failed request
-    Given an organization's dashboard request succeeds with no recent captures
+    Given an organization's dashboard request succeeds with no recent sessions
     When Dashboard is displayed
-    Then the recent activity section reports no recent captures
+    Then the recent activity section reports no recent sessions
     But if the request fails an error and retry action are shown
 
   @UC-DASH-005 @pending
@@ -37,3 +37,20 @@ Feature: Organization and platform dashboard
     When dashboard and subscription usage are compared
     Then each metric documents whether it counts processed captures or total managed captures
     And the dashboard offers the agreed total-managed metric without silently relabelling processed counts
+
+  @UC-DASH-006 @implemented
+  Scenario: Preview only the selected organization's recorded project coverage
+    Given the logged-in organization has project-assigned tracking sessions with recorded segment polygons
+    When Dashboard loads the project map
+    Then the map combines recorded outlines by project without loading individual captures
+    And project names identify their outlines
+    And coverage is explicitly distinguished from defined project boundaries and planted area
+    And projects without geometry are identified without invented locations
+    And a platform administrator must select an organization before requesting project coverage
+    And another organization's projects and sessions are excluded
+
+  @UC-DASH-007 @implemented
+  Scenario: Open session verification from recent dashboard activity
+    Given the user has capture verification permission
+    When they select Verify session in recent sessions
+    Then verification opens with that complete session identifier selected

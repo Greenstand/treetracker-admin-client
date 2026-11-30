@@ -59,7 +59,7 @@ Paths marked `api:` refer to Greenstand/treetracker-admin-api (draft PR #699). O
 | Feature / use-case IDs | View or workflow | Entry points | Main sources | Referenced checks (partial) |
 | --- | --- | --- | --- | --- |
 | [Access, organization context and navigation](access-and-navigation.feature)<br>`ACC` (8 scenarios) | Access, organization context and navigation | `all domain views` | `src/features/domain/DomainContext.js`<br>`src/features/domain/UserToolbar.js`<br>`src/context/AppContext.js`<br>`src/components/common/Menu.js` | `api:src/domain/service.test.ts`<br>`api:src/domain/router.test.ts` |
-| [Organization and platform dashboard](dashboard.feature)<br>`DASH` (5 scenarios) | Organization and platform dashboard | `/` | `src/features/domain/Dashboard.js` | `api:src/domain/service.test.ts` |
+| [Organization and platform dashboard](dashboard.feature)<br>`DASH` (7 scenarios) | Organization and platform dashboard | `/` | `src/features/domain/Dashboard.js` | `api:src/domain/service.test.ts` |
 | [Project directory and project editor](projects.feature)<br>`PROJ` (8 scenarios) | Project directory and project editor | `/projects` | `src/features/domain/Projects.js` | `api:src/domain/service.test.ts` |
 | [Grower assignment to projects and its trail](project-growers.feature)<br>`PG` (7 scenarios) | Grower assignment to projects and its trail | `/projects` | `src/features/domain/ProjectGrowers.js` | `api:src/domain/projectGrowers.test.ts` |
 | [Grower directory and account details](growers.feature)<br>`GR` (6 scenarios) | Grower directory and account details | `/growers` | `src/features/domain/Growers.js`<br>`src/features/domain/GrowerAccount.js` | `api:src/domain/service.test.ts` |

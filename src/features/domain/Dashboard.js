@@ -1,3 +1,4 @@
+import ProjectCoverageMap from './ProjectCoverageMap';
 import React from 'react';
 import {
   Box,
@@ -10,9 +11,10 @@ import {
   Typography,
 } from '@material-ui/core';
 import { Link } from 'react-router-dom';
-import { useDomainData } from './DomainContext';
+import { useDomain, useDomainData } from './DomainContext';
 import { DomainPage, Metric, QueryState, dateTime } from './shared';
 export default function Dashboard() {
+  const domain = useDomain();
   const query = useDomainData('/dashboard');
   const data = query.data || {};
   return (
@@ -42,27 +44,49 @@ export default function Dashboard() {
       </Grid>
       <Box mt={5}>
         <Paper variant="outlined">
+          <Box p={4}>
+            <ProjectCoverageMap />
+          </Box>
+        </Paper>
+      </Box>
+      <Box mt={5}>
+        <Paper variant="outlined">
           <Box p={5}>
             <Typography component="h2" variant="h6">
-              Recent capture uploads
+              Recent sessions
             </Typography>
             <List>
-              {(data.activity || []).map((row) => (
+              {(data.recentSessions || []).map((row) => (
                 <ListItem key={row.id} divider>
                   <ListItemText
                     primary={row.grower_name || 'Grower name unavailable'}
                     secondary={
-                      dateTime(row.created_at) +
+                      (row.start_time
+                        ? 'Started ' + dateTime(row.start_time)
+                        : 'Uploaded ' + dateTime(row.uploaded_at)) +
                       ' UTC · ' +
-                      (row.tree_id ? 'Matched to tree' : 'Awaiting matching')
+                      (row.project_name || 'No project assigned')
                     }
                   />
+                  {domain.permissions?.includes('verify_captures') && (
+                    <Button
+                      component={Link}
+                      to={'/verify?sessionId=' + encodeURIComponent(row.id)}
+                      color="primary"
+                    >
+                      Verify session
+                    </Button>
+                  )}
                 </ListItem>
               ))}
             </List>
-            {!query.isFetching && !query.error && !data.activity?.length && (
-              <Typography color="textSecondary">No recent captures.</Typography>
-            )}
+            {!query.isFetching &&
+              !query.error &&
+              !data.recentSessions?.length && (
+                <Typography color="textSecondary">
+                  No recent sessions.
+                </Typography>
+              )}
           </Box>
         </Paper>
       </Box>
