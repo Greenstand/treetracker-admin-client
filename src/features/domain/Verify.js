@@ -594,71 +594,38 @@ export default function Verify() {
                 {decision === 'approved' ? (
                   <>
                     <Box mt={3}>
-                      <Typography>Morphology</Typography>
-                      <RadioGroup
-                        value={morphology}
-                        onChange={(e) => setMorphology(e.target.value)}
-                      >
-                        {[
-                          ['seedling', 'Seedling'],
-                          ['direct_seeding', 'Direct seeding'],
-                          ['pruned_tied', 'Pruned / tied (FMNR)'],
-                        ].map(([value, label]) => (
-                          <FormControlLabel
-                            key={value}
-                            value={value}
-                            control={<Radio size="small" />}
-                            label={label}
-                            disabled={saving}
+                      <Autocomplete
+                        options={catalog.data?.rows || []}
+                        noOptionsText="No allocated species match this selection"
+                        value={species}
+                        loading={catalog.isFetching}
+                        getOptionSelected={(a, b) => a.id === b.id}
+                        getOptionLabel={speciesLabel}
+                        onInputChange={(event, value) =>
+                          setSpeciesSearch(value)
+                        }
+                        onChange={(event, value) => setSpecies(value)}
+                        disabled={
+                          saving || !tagOrganizationId || catalog.isError
+                        }
+                        renderInput={(params) => (
+                          <TextField
+                            {...params}
+                            variant="outlined"
+                            label="Species (if known)"
+                            error={catalog.isError}
+                            helperText={
+                              catalog.isError
+                                ? errorMessage(catalog.error)
+                                : !tagOrganizationId
+                                ? 'Choose one organization to select a species.'
+                                : 'Only species allocated to these captures are available.'
+                            }
+                            size="small"
                           />
-                        ))}
-                      </RadioGroup>
+                        )}
+                      />
                     </Box>
-                    <Typography>Age</Typography>
-                    <RadioGroup
-                      value={age}
-                      onChange={(e) => setAge(Number(e.target.value))}
-                    >
-                      <FormControlLabel
-                        value={0}
-                        control={<Radio size="small" />}
-                        label="New tree"
-                        disabled={saving}
-                      />
-                      <FormControlLabel
-                        value={2}
-                        control={<Radio size="small" />}
-                        label="Over two years"
-                        disabled={saving}
-                      />
-                    </RadioGroup>
-                    <Autocomplete
-                      options={catalog.data?.rows || []}
-                      noOptionsText="No allocated species match this selection"
-                      value={species}
-                      loading={catalog.isFetching}
-                      getOptionSelected={(a, b) => a.id === b.id}
-                      getOptionLabel={speciesLabel}
-                      onInputChange={(event, value) => setSpeciesSearch(value)}
-                      onChange={(event, value) => setSpecies(value)}
-                      disabled={saving || !tagOrganizationId || catalog.isError}
-                      renderInput={(params) => (
-                        <TextField
-                          {...params}
-                          variant="outlined"
-                          label="Species (if known)"
-                          error={catalog.isError}
-                          helperText={
-                            catalog.isError
-                              ? errorMessage(catalog.error)
-                              : !tagOrganizationId
-                              ? 'Choose one organization to select a species.'
-                              : 'Only species allocated to these captures are available.'
-                          }
-                          size="small"
-                        />
-                      )}
-                    />
                     <Box mt={2}>
                       <CaptureTagPicker
                         organizationId={tagOrganizationId}
@@ -668,6 +635,68 @@ export default function Verify() {
                         onPendingChange={setPendingTag}
                         disabled={saving}
                       />
+                    </Box>
+                    <Box mt={3}>
+                      <Typography id="capture-morphology-label">
+                        Morphology
+                      </Typography>
+                      <RadioGroup
+                        row
+                        aria-labelledby="capture-morphology-label"
+                        value={morphology}
+                        onChange={(e) => setMorphology(e.target.value)}
+                      >
+                        {[
+                          ['seedling', 'Seedling'],
+                          ['direct_seeding', 'Direct seeding'],
+                          ['pruned_tied', 'Pruned / tied (FMNR)'],
+                        ].map(([value, label]) => (
+                          <FormControlLabel
+                            style={{
+                              flex: '1 1 125px',
+                              marginLeft: 0,
+                              marginRight: 8,
+                            }}
+                            key={value}
+                            value={value}
+                            control={<Radio size="small" />}
+                            label={label}
+                            disabled={saving}
+                          />
+                        ))}
+                      </RadioGroup>
+                    </Box>
+                    <Box mt={2}>
+                      <Typography id="capture-age-label">Age</Typography>
+                      <RadioGroup
+                        row
+                        aria-labelledby="capture-age-label"
+                        value={age}
+                        onChange={(e) => setAge(Number(e.target.value))}
+                      >
+                        <FormControlLabel
+                          style={{
+                            flex: '1 1 125px',
+                            marginLeft: 0,
+                            marginRight: 8,
+                          }}
+                          value={0}
+                          control={<Radio size="small" />}
+                          label="New tree"
+                          disabled={saving}
+                        />
+                        <FormControlLabel
+                          style={{
+                            flex: '1 1 125px',
+                            marginLeft: 0,
+                            marginRight: 8,
+                          }}
+                          value={2}
+                          control={<Radio size="small" />}
+                          label="Over two years"
+                          disabled={saving}
+                        />
+                      </RadioGroup>
                     </Box>
                     {chosen.some((row) => !row.can_approve) && (
                       <Alert severity="info">

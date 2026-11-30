@@ -78,3 +78,11 @@ Feature: NDM capture approval and rejection
     When the result is shown
     Then the capture has no automatically invented tree association
     And matching is identified as pending publication/processing
+
+  @UC-VER-011 @implemented
+  Scenario: Present annotations in a compact review order
+    Given a verifier is approving selected captures
+    Then annotation controls appear in order Species, Additional tags, Morphology, Age
+    And morphology choices share a row when space permits
+    And age choices share a row when space permits
+    And options wrap on narrow screens without changing selected values
