@@ -63,7 +63,9 @@ export default function GrowerAccount({ growerId, organizationId, onClose }) {
                   {name || 'Name unavailable'}
                 </Typography>
                 <Typography color="textSecondary">
-                  {grower.organization_name || 'No organization recorded'}
+                  {grower.organizations?.length
+                    ? grower.organizations.map((o) => o.name).join(' · ')
+                    : grower.organization_name || 'No organization recorded'}
                 </Typography>
                 <Status value={grower.status} />
               </Box>
@@ -237,7 +239,7 @@ export default function GrowerAccount({ growerId, organizationId, onClose }) {
       <DialogActions>
         {grower && domain.platform && domain.viewMode !== 'organization' && (
           <Button color="primary" onClick={() => setMoving(true)}>
-            Move organization / history
+            Memberships / allocation history
           </Button>
         )}
         <Button onClick={onClose}>Close</Button>

@@ -17,6 +17,7 @@ const target = {
   name: 'Target organization',
   active: true,
 };
+const project = { id: 'project-b', name: 'Target project', status: 'active' };
 beforeEach(() => {
   useDomainData.mockImplementation((path) => ({
     data: path.includes('allocation-preview')
@@ -26,7 +27,14 @@ beforeEach(() => {
           processedCaptures: 2,
           version: 'preview-token',
         }
-      : { rows: path === '/organizations' ? [target] : [] },
+      : {
+          rows:
+            path === '/organizations'
+              ? [target]
+              : path === '/projects'
+              ? [project]
+              : [],
+        },
   }));
   domainRequest.mockReset().mockResolvedValue({});
   Object.defineProperty(window, 'crypto', {
@@ -39,9 +47,17 @@ async function selectDestination() {
   fireEvent.change(input, { target: { value: 'Target' } });
   fireEvent.keyDown(input, { key: 'ArrowDown' });
   fireEvent.keyDown(input, { key: 'Enter' });
-  fireEvent.change(screen.getByLabelText(/Reason for move/), {
+  fireEvent.change(screen.getByLabelText(/Reason for membership/), {
     target: { value: 'Initial confirmed allocation' },
   });
+}
+function selectProject() {
+  const input = screen.getByLabelText(
+    'Destination project (required for allocation)'
+  );
+  fireEvent.change(input, { target: { value: 'Target' } });
+  fireEvent.keyDown(input, { key: 'ArrowDown' });
+  fireEvent.keyDown(input, { key: 'Enter' });
 }
 it('keeps capture allocation explicit and submits the exact preview after confirmation', async () => {
   render(
@@ -52,6 +68,7 @@ it('keeps capture allocation explicit and submits the exact preview after confir
     />
   );
   await selectDestination();
+  selectProject();
   expect(
     screen.getByLabelText(
       'Confirm transfer of the previewed captures and sessions'
@@ -70,7 +87,7 @@ it('keeps capture allocation explicit and submits the exact preview after confir
         data: expect.objectContaining({
           allocate_unassigned: true,
           expected_allocation: 'preview-token',
-          project_id: null,
+          project_id: project.id,
           organization_id: target.id,
         }),
       })
@@ -109,6 +126,7 @@ it('requires confirmation again when existing allocations are included', async (
     />
   );
   await selectDestination();
+  selectProject();
   fireEvent.click(
     screen.getByLabelText(
       'Confirm transfer of the previewed captures and sessions'
@@ -141,4 +159,22 @@ it('requires confirmation again when existing allocations are included', async (
       })
     )
   );
+});
+
+it('cannot allocate observations without choosing their owning project', async () => {
+  render(
+    <GrowerTransfer
+      grower={{ id: 'grower', updated_at: 'version' }}
+      onClose={jest.fn()}
+      onMoved={jest.fn()}
+    />
+  );
+  await selectDestination();
+  fireEvent.click(
+    screen.getByLabelText(
+      'Confirm transfer of the previewed captures and sessions'
+    )
+  );
+  expect(screen.getByRole('button',{name:'Save and allocate captures'})).toBeDisabled();
+  expect(domainRequest).not.toHaveBeenCalled();
 });

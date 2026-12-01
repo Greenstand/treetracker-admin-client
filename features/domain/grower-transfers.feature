@@ -1,20 +1,21 @@
 @ndm @acceptance_spec @manual
-Feature: Platform grower organization transfers
+Feature: Platform grower memberships and allocation corrections
   Acceptance criteria for the domain administration integration.
   Roles and fixtures are defined in README.md.
 
   @UC-MOVE-001 @implemented
-  Scenario: Transfer a grower with a required reason
+  Scenario: Add an organization membership with a required reason
     Given a platform administrator opens a grower with a known profile version
     When the administrator selects a different active organization and supplies a reason
-    Then the current primary organization and organization links are updated atomically
-    And the transfer history records previous and new organization, real actor and reason
+    Then the selected organization membership is added or reactivated atomically
+    And the legacy primary organization and other memberships are preserved
+    And the history records a membership_add operation, the organization, real actor and reason
 
   @UC-MOVE-002 @implemented
-  Scenario: Close old project memberships without moving historical records
+  Scenario: Preserve concurrent memberships and project enrollments
     Given a grower has active projects in their old primary organization
-    When the grower is transferred
-    Then those active assignments are ended and audited
+    When another organization membership is added
+    Then those active assignments and previous memberships remain active
     And historical sessions, captures, contracts and payments retain their ownership
     And staff Keycloak membership and Stripe metadata are not changed by this action
 
@@ -23,7 +24,7 @@ Feature: Platform grower organization transfers
     Given an organization member is not a platform administrator
     When they request a transfer through a forged direct API call
     Then the transfer is refused
-    And inactive targets, missing reasons and the existing primary organization are not accepted as a new transfer
+    And inactive targets, missing reasons and duplicate active membership additions are refused
 
   @UC-MOVE-004 @implemented
   Scenario: Protect against stale versions and duplicate transfer retries
@@ -34,12 +35,13 @@ Feature: Platform grower organization transfers
 
   @UC-MOVE-005 @implemented
   Scenario: Explicitly allocate ownerless observations with a grower
-    Given a Greenstand administrator selects a destination organization and optional active project
+    Given a Greenstand administrator selects a destination organization and an active project owned by that organization
     And a preview identifies the grower's ownerless and projectless sessions and captures
     When the administrator confirms allocation and supplies a reason
     Then the eligible sessions and processed capture ownership are updated in the membership transaction
     And the transfer audit records their exact IDs and previous ownership
     And captures already owned by another organization or linked to tree or token assets are not claimed
+    And sessionless legacy captures are excluded from this project allocation
 
   @UC-MOVE-006 @implemented
   Scenario: Refuse a stale allocation preview
@@ -76,3 +78,11 @@ Feature: Platform grower organization transfers
     When the transfer confirmation has not been checked
     Then saving is disabled and the missing confirmation is explained
     And a membership-only outcome explicitly states that no captures or sessions moved
+
+  @UC-MOVE-011 @implemented
+  Scenario: View the same grower in multiple organizations without sharing observations
+    Given one grower has active organization memberships A and B
+    When each organization opens its Growers list or profile
+    Then that grower appears in both authorized scopes
+    And each organization sees only its own sessions and capture ownership
+    And changing the primary profile organization is not used to route captures

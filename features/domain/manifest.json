@@ -84,7 +84,7 @@
     },
     {
       "file": "grower-transfers.feature",
-      "title": "Platform grower organization transfers",
+      "title": "Grower memberships and explicit project allocation",
       "prefix": "MOVE",
       "routes": [
         "/growers",
@@ -94,7 +94,9 @@
         "src/features/domain/GrowerTransfer.js"
       ],
       "tests": [
-        "api:src/domain/verification.test.ts"
+        "src/features/domain/GrowerTransfer.test.js",
+        "api:src/domain/growerTransfer.test.ts",
+        "api:src/domain/growerAllocation.test.ts"
       ]
     },
     {

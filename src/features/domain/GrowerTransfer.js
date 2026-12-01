@@ -89,18 +89,18 @@ export default function GrowerTransfer({ grower, onClose, onMoved }) {
   };
   return (
     <Dialog open fullWidth maxWidth="sm" onClose={saving ? undefined : onClose}>
-      <DialogTitle>Grower organization and capture allocation</DialogTitle>
+      <DialogTitle>Grower memberships and capture allocation</DialogTitle>
       <DialogContent dividers>
         <Typography gutterBottom>
-          Current organization: {grower.organization_name || 'Unassigned'}
+          Legacy primary organization:{' '}
+          {grower.organization_name || 'Unassigned'}
         </Typography>
         <Alert severity="info">
-          This changes current membership and ends active project assignments in
-          the previous organization. Existing organization/project ownership is
-          never silently changed. Only a Greenstand admin can correct existing
-          allocations. Select whether to allocate only ownerless data or
-          explicitly reassign existing observations below; contracts and
-          payments stay unchanged. Every change is logged.
+          A grower can belong to several organizations. Adding this membership
+          preserves all other memberships and project assignments. It does not
+          transfer captures or sessions. Only a Greenstand admin can explicitly
+          correct historical allocations below; the selected project determines
+          their organization. Every change is logged.
         </Alert>
         {error && (
           <Box mt={2}>
@@ -195,8 +195,8 @@ export default function GrowerTransfer({ grower, onClose, onMoved }) {
                 <TextField
                   {...params}
                   variant="outlined"
-                  label="Destination project (optional)"
-                  helperText="Clear to allocate at organization level. Existing allocations change only if explicitly included above. Changing this choice requires confirmation again."
+                  label="Destination project (required for allocation)"
+                  helperText="Choose a project for the data allocation. Existing allocations change only if explicitly included above. Sessionless legacy captures require separate reconciliation."
                 />
               )}
             />
@@ -215,7 +215,7 @@ export default function GrowerTransfer({ grower, onClose, onMoved }) {
             minRows={3}
             variant="outlined"
             id="grower-transfer-reason"
-            label="Reason for move"
+            label="Reason for membership / allocation"
             required
             value={reason}
             onChange={(e) => setReason(e.target.value)}
@@ -224,17 +224,23 @@ export default function GrowerTransfer({ grower, onClose, onMoved }) {
           />
         </Box>
         <Box mt={4}>
-          <Typography variant="h6">Transfer history</Typography>
+          <Typography variant="h6">
+            Membership and allocation history
+          </Typography>
           <QueryState query={history} />
           {history.data?.rows.length === 0 && (
             <Typography color="textSecondary">
-              No transfers recorded.
+              No membership or allocation changes recorded.
             </Typography>
           )}
           {history.data?.rows.map((row) => (
             <Box key={row.id} my={2}>
               <Typography>
-                {row.previous_organization_name || 'Unassigned'} →{' '}
+                {row.operation === 'membership_add'
+                  ? 'Added membership: '
+                  : row.operation === 'allocation_correction'
+                  ? 'Allocation correction: '
+                  : `${row.previous_organization_name || 'Unassigned'} → `}
                 {row.new_organization_name || shortId(row.new_organization_id)}
               </Typography>
               <Typography variant="caption">
@@ -270,11 +276,13 @@ export default function GrowerTransfer({ grower, onClose, onMoved }) {
             saving ||
             !target ||
             !reason.trim() ||
-            (target.id === grower.organization_id && !allocate) ||
             (includeExisting && !allocate) ||
             (project && !allocate) ||
             (allocate &&
-              (!preview.data || preview.isFetching || preview.isError))
+              (!project ||
+                !preview.data ||
+                preview.isFetching ||
+                preview.isError))
           }
           onClick={move}
         >
