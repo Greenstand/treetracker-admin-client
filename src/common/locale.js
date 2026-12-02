@@ -1,5 +1,5 @@
 import enLocale from 'date-fns/locale/en-US';
-import { format, formatDistanceToNow, getYear } from 'date-fns';
+import { format, formatDistanceToNow } from 'date-fns';
 // Per default set to EN
 var localeLanguage = 'en';
 // default date pattern when converting dates
@@ -86,15 +86,7 @@ const getDateStringLocale = (date) => {
 };
 
 const getDateTimeStringLocale = (date) => {
-  // this block is created to fix an error due to an incorrect test date, you can then delete it
-  let d = new Date(date);
-  let incomingYear = getYear(d);
-  let currentYear = getYear(Date.now());
-  if (incomingYear > currentYear) {
-    d.setFullYear(currentYear);
-  }
-  //------------------------------------------------------------
-  return format(d, getDateTimeFormatLocale());
+  return format(new Date(date), getDateTimeFormatLocale());
 };
 
 // used for converting application date to sql readable date format
