@@ -1,3 +1,10 @@
+# [1.108.0-keycloak.26](https://github.com/Greenstand/treetracker-admin-client/compare/v1.108.0-keycloak.25...v1.108.0-keycloak.26) (2026-12-02)
+
+
+### Bug Fixes
+
+* **captures:** show real capture dates instead of clamping future years ([fbbfbac](https://github.com/Greenstand/treetracker-admin-client/commit/fbbfbac2efea627b71ad3bcf6c40df6653bb1def)), closes [#1321](https://github.com/Greenstand/treetracker-admin-client/issues/1321)
+
 # [1.108.0-keycloak.25](https://github.com/Greenstand/treetracker-admin-client/compare/v1.108.0-keycloak.24...v1.108.0-keycloak.25) (2026-11-25)
 
 
