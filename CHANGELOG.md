@@ -1,3 +1,10 @@
+## [2.0.1](https://github.com/Greenstand/treetracker-admin-client/compare/v2.0.0...v2.0.1) (2026-12-02)
+
+
+### Bug Fixes
+
+* **captures:** show real capture dates instead of clamping future years ([b0b6f26](https://github.com/Greenstand/treetracker-admin-client/commit/b0b6f26a90269a98ebca91923fc93907c2e68ed4)), closes [#1321](https://github.com/Greenstand/treetracker-admin-client/issues/1321)
+
 # [2.0.0](https://github.com/Greenstand/treetracker-admin-client/compare/v1.107.18...v2.0.0) (2026-05-30)
 
 
