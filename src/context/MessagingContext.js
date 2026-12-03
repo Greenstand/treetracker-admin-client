@@ -177,22 +177,24 @@ export const MessagingProvider = (props) => {
   const loadMessages = async () => {
     try {
       log.debug('...load messages');
+
       const res = await api.getMessages(user.userName);
-      if (!res.error) {
-        // check if grower sent a message from GrowerDetail and add it to top of messages
-        if (res && growerMessage) {
-          groupMessageByHandle([growerMessage, ...res.messages]);
-        } else {
-          groupMessageByHandle(res.messages);
-        }
+
+      if (res && growerMessage) {
+        groupMessageByHandle([growerMessage, ...res.messages]);
       } else {
-        if (res.status === 404 && res.message === 'Author handle not found') {
-          throw 'Configuration Error: Your user is not yet configured for messaging access. Please contact technical support.';
-        }
-        throw 'Sorry, there was a problem loading your messages.';
+        groupMessageByHandle(res.messages);
       }
     } catch (error) {
-      setErrorMessage(error);
+      log.debug(error);
+
+      if (error.status === 404 && error.message === 'Author handle not found') {
+        setErrorMessage(
+          'Configuration Error: Your user is not yet configured for messaging access. Please contact technical support.'
+        );
+      } else {
+        setErrorMessage('Sorry, there was a problem loading your messages.');
+      }
     }
   };
 
