@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "org.greenstand.android.TreeTracker",
+      "sha256_cert_fingerprints": [
+        "8F:AB:73:69:59:75:19:92:C4:32:77:DC:BB:25:03:87:4A:55:57:E5:67:46:F1:53:16:11:CC:20:B9:26:BD:D4"
+      ]
+    }
+  }
+]
