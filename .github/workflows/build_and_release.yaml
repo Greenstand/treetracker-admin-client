@@ -140,6 +140,7 @@ jobs:
         with:
           name: client-bundle
           path: build
+          include-hidden-files: true
       - name: build client project
         if: ${{ !env.ACT }}
         run: npm run build
