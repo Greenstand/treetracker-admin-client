@@ -1,3 +1,10 @@
+# [1.108.0-keycloak.28](https://github.com/Greenstand/treetracker-admin-client/compare/v1.108.0-keycloak.27...v1.108.0-keycloak.28) (2026-12-07)
+
+
+### Bug Fixes
+
+* **ci:** include hidden files in the build artifact so .well-known is deployed ([#1326](https://github.com/Greenstand/treetracker-admin-client/issues/1326)) ([6f6563d](https://github.com/Greenstand/treetracker-admin-client/commit/6f6563d0cb9c6d9be96761cbfc713b13b510e436))
+
 # [1.108.0-keycloak.27](https://github.com/Greenstand/treetracker-admin-client/compare/v1.108.0-keycloak.26...v1.108.0-keycloak.27) (2026-12-07)
 
 
