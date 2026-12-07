@@ -100,3 +100,48 @@ Feature: Contracts and authorized documents
     When the admin API receives a contract mutation
     Then it reports service unavailability
     And no fallback database write or automatic mutation retry is attempted
+
+  @UC-CON-013 @implemented
+  Scenario: Allocate approved captures to the signed grower project contract
+    Given a listed signed contract exists for a grower and project
+    When an NDM capture collected after signing has current approved review evidence
+    Then the grower, session project and resolved organization must match the contract
+    And the contract service appends allocation evidence and advances approved quota progress
+    And captures collected before signing or without approved evidence remain unallocated
+
+  @UC-CON-014 @implemented
+  Scenario: Preserve quota and prevent duplicate counting
+    Given a signed contract has limited remaining quota
+    When approved captures are reconciled repeatedly or by concurrent workers
+    Then each capture can belong to only one contract ledger
+    And locked quota accounting prevents allocations above the individual quota
+    And overflow remains unallocated without automatic completion or payment
+
+  @UC-CON-015 @implemented
+  Scenario: Recover delayed approvals without a browser callback
+    Given the owning contract worker was unavailable during verification
+    When the worker resumes with allocation enabled and the service is not read-only
+    Then durable NDM approval evidence is reconciled in bounded batches
+    And completed or cancelled contracts do not receive new allocations
+
+  @UC-CON-016 @implemented
+  Scenario: Protect contract allocation evidence during ownership corrections
+    Given a session contains captures allocated to an individual contract
+    When a platform administrator tries to change its project or organization allocation
+    Then the correction is refused pending explicit contract reconciliation
+    And previous quota attribution and audit evidence are not silently moved
+
+  @UC-CON-017 @implemented
+  Scenario: View authorized allocation progress and history
+    Given a user can view contracts in their organization
+    When they refresh progress and open a contract
+    Then allocated approved captures and quota are shown separately from payment status
+    And a paged capture trail shows capture, verification and allocation times
+    And allocation history from another organization is not disclosed
+
+  @UC-CON-018 @implemented
+  Scenario: Refuse competing signed contracts for the same grower and project
+    Given one listed signed contract exists for a grower and project
+    When an administrator signs another draft for that same pair
+    Then signing is refused without closing the existing contract
+    And a database constraint also protects concurrent signing requests

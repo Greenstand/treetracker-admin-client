@@ -233,7 +233,9 @@
       ],
       "tests": [
         "api:src/domain/contracts.test.ts",
-        "api:src/domain/contractAccess.test.ts"
+        "api:src/domain/contractAccess.test.ts",
+        "api:src/domain/growerAllocation.test.ts",
+        "api:src/domain/sessionProject.test.ts"
       ]
     },
     {

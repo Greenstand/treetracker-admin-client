@@ -34,6 +34,12 @@ import {
 } from './shared';
 function ContractDetail({ contract, onClose }) {
   const domain = useDomain();
+  const [capturePage, setCapturePage] = useState(0),
+    [captureSize, setCaptureSize] = useState(25);
+  const captures = useDomainData('/contracts/' + contract.id + '/captures', {
+    page: capturePage,
+    size: captureSize,
+  });
   const documents = useDomainData('/contracts/' + contract.id + '/documents');
   return (
     <Dialog open fullWidth maxWidth="md" onClose={onClose}>
@@ -55,8 +61,16 @@ function ContractDetail({ contract, onClose }) {
               : Number(contract.capture_quota).toLocaleString()}
           </Typography>
           <Typography color="textSecondary">
-            Quota progress counts approved captures only. Progress is not
-            connected yet.
+            Approved captures allocated:{' '}
+            {Number(contract.approved_captures || 0).toLocaleString()}
+            {contract.capture_quota != null &&
+              ' / ' + Number(contract.capture_quota).toLocaleString()}
+          </Typography>
+          <Typography color="textSecondary">
+            Automatically reconciled after verification for this grower and
+            project, from signing onward. Allocation runs about every 30
+            seconds; refresh the list to see progress. Allocation does not
+            record a payment.
           </Typography>
           <Typography>
             {contract.capture_payment ?? '—'}{' '}
@@ -76,6 +90,38 @@ function ContractDetail({ contract, onClose }) {
         )}
         <Typography paragraph>{contract.description}</Typography>
         <Typography paragraph>{contract.notes}</Typography>
+        <Typography component="h2" variant="h6">
+          Allocated approved captures
+        </Typography>
+        <DataTable
+          query={captures}
+          page={capturePage}
+          setPage={setCapturePage}
+          size={captureSize}
+          setSize={setCaptureSize}
+          columns={[
+            {
+              field: 'capture_id',
+              label: 'Capture',
+              render: (row) => shortId(row.capture_id),
+            },
+            {
+              field: 'captured_at',
+              label: 'Captured (UTC)',
+              render: (row) => dateTime(row.captured_at),
+            },
+            {
+              field: 'verified_at',
+              label: 'Verified (UTC)',
+              render: (row) => dateTime(row.verified_at),
+            },
+            {
+              field: 'allocated_at',
+              label: 'Allocated (UTC)',
+              render: (row) => dateTime(row.allocated_at),
+            },
+          ]}
+        />
         <Typography component="h2" variant="h6">
           Documents
         </Typography>
@@ -150,11 +196,13 @@ export default function Contracts() {
     { field: 'organization_name', label: 'Organization' },
     {
       field: 'capture_quota',
-      label: 'Capture quota',
+      label: 'Approved / quota',
       render: (row) =>
         row.capture_quota == null
           ? 'Not set'
-          : Number(row.capture_quota).toLocaleString(),
+          : Number(row.approved_captures || 0).toLocaleString() +
+            ' / ' +
+            Number(row.capture_quota).toLocaleString(),
     },
     {
       field: 'status',
@@ -191,6 +239,9 @@ export default function Contracts() {
         <Agreements />
       ) : (
         <>
+          <Button onClick={() => query.refetch()} disabled={query.isFetching}>
+            Refresh progress
+          </Button>
           {domain.canManageBilling && (
             <Box mb={2}>
               <Button
