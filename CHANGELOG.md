@@ -1,3 +1,10 @@
+# [1.108.0-keycloak.29](https://github.com/Greenstand/treetracker-admin-client/compare/v1.108.0-keycloak.28...v1.108.0-keycloak.29) (2026-12-08)
+
+
+### Features
+
+* **share:** org links at the root of app.treetracker.org ([#1327](https://github.com/Greenstand/treetracker-admin-client/issues/1327)) ([c7b718c](https://github.com/Greenstand/treetracker-admin-client/commit/c7b718cc4990d831ae1f3412d574755f67928515))
+
 # [1.108.0-keycloak.28](https://github.com/Greenstand/treetracker-admin-client/compare/v1.108.0-keycloak.27...v1.108.0-keycloak.28) (2026-12-07)
 
 
