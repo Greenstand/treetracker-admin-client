@@ -442,6 +442,22 @@
         "api:src/domain/service.test.ts",
         "api:src/domain/verification.test.ts"
       ]
+    },
+    {
+      "file": "payments.feature",
+      "title": "Contract payment ledger and private proof",
+      "prefix": "PAY",
+      "routes": [
+        "/contracts"
+      ],
+      "sources": [
+        "src/features/domain/ContractPayments.js",
+        "api:src/domain/payments.ts"
+      ],
+      "tests": [
+        "src/features/domain/ContractPayments.test.js",
+        "api:src/domain/payments.test.ts"
+      ]
     }
   ]
 }

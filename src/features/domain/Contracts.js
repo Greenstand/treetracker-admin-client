@@ -1,6 +1,7 @@
 import { Alert } from '@material-ui/lab';
 import { Link } from 'react-router-dom';
 import Agreements from './Agreements';
+import ContractPayments from './ContractPayments';
 import {
   ContractCreate,
   ContractStatus,
@@ -90,6 +91,7 @@ function ContractDetail({ contract, onClose }) {
         )}
         <Typography paragraph>{contract.description}</Typography>
         <Typography paragraph>{contract.notes}</Typography>
+        <ContractPayments contract={contract} />
         <Typography component="h2" variant="h6">
           Allocated approved captures
         </Typography>

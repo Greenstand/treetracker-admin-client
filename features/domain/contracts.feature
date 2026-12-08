@@ -25,8 +25,8 @@ Feature: Contracts and authorized documents
     Then private agreements and documents are not returned
 
   @UC-CON-004 @pending
-  Scenario: Create, sign and pay contracts through owning workflows
-    Given contract creation, signing and payout integrations have been agreed
+  Scenario: Generate earnings and execute transfers through owning workflows
+    Given earnings consolidation and provider payout integrations have been agreed
     When a user performs those actions from the new admin views
     Then the owning services authorize and audit each action
     And reading a contract alone never signs it or initiates payment

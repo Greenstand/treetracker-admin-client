@@ -94,3 +94,6 @@ Machine-readable index: [manifest.json](manifest.json). Stable IDs should be ret
 [Issue #1316](https://github.com/Greenstand/treetracker-admin-client/issues/1316) records the delivered feature matrix, retained legacy contracts and the TODO checklist for real BDD step automation and recorded evidence. The existing WDIO hook can stitch screenshots into MP4, but these manual domain specifications do not yet execute browser steps or generate their own videos.
 
 Contract ownership checks also run in [the contract service boundary tests](https://github.com/SebastianGaertnersAI/treetracker-contract-api/blob/feat/project-grower-contracts/server/admin/boundary.test.cjs) (proposed in contract API PR #26; use that PR branch until merged). The admin contracts tests now test forwarding and safe failures rather than duplicating the owner's business logic.
+
+
+Payments specifications are in [payments.feature](payments.feature): seven implemented manual acceptance scenarios and one pending earnings/provider-transfer scenario. Traceability covers ContractPayments UI tests and Admin API payment-proxy tests; owner signature/scope/tier/file tests are in `treetracker-earnings-api/server/payments/payments.test.cjs`. The acceptance checker validates syntax and traceability, not live payment execution.

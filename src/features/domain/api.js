@@ -34,7 +34,7 @@ async function configuredRoot() {
 }
 export async function domainRequest(
   path,
-  { method = 'GET', data, signal, params } = {}
+  { method = 'GET', data, signal, params, headers, responseType } = {}
 ) {
   const configured = await configuredRoot();
   if (!configured) throw new Error('The domain API is not configured.');
@@ -44,6 +44,8 @@ export async function domainRequest(
     data,
     signal,
     params,
+    headers,
+    responseType,
   });
   return response.data;
 }
