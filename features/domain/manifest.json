@@ -189,17 +189,30 @@
     },
     {
       "file": "capture-matching.feature",
-      "title": "Capture matching handoff",
+      "title": "Capture matching and contextual handoff",
       "prefix": "MATCH",
       "routes": [
         "/verify",
-        "/tracking-sessions"
+        "/tracking-sessions",
+        "/capture-matching",
+        "/projects",
+        "/growers",
+        "/captures",
+        "/"
       ],
       "sources": [
-        "api:src/domain/verification.ts"
+        "api:src/domain/verification.ts",
+        "src/features/domain/CaptureMatching.js",
+        "src/features/domain/MatchingLink.js",
+        "api:src/domain/matching.ts",
+        "api:src/domain/sessionProject.ts"
       ],
       "tests": [
-        "api:src/domain/verification.test.ts"
+        "api:src/domain/verification.test.ts",
+        "src/features/domain/CaptureMatching.test.js",
+        "src/features/domain/MatchingLink.test.js",
+        "api:src/domain/matching.test.ts",
+        "api:src/domain/sessionProject.test.ts"
       ]
     },
     {

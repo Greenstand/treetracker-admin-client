@@ -1,3 +1,4 @@
+import MatchingLink from './MatchingLink';
 import {
   DashboardQuota,
   DashboardProjectProgress,
@@ -40,6 +41,7 @@ export default function Dashboard() {
           <Button component={Link} to="/captures">
             View captures
           </Button>
+          <MatchingLink>Match approved captures</MatchingLink>
         </Metric>
         <Metric title="Tracking sessions" value={data.sessions}>
           <Button component={Link} to="/tracking-sessions">

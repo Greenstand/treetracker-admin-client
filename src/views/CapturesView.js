@@ -1,3 +1,4 @@
+import MatchingLink from '../features/domain/MatchingLink';
 import React, { useEffect } from 'react';
 import { documentTitle } from '../common/variables';
 import { Grid } from '@material-ui/core';
@@ -22,6 +23,7 @@ function CapturesView() {
         <SpeciesProvider>
           <TagsProvider>
             <CaptureFilterHeader />
+            <MatchingLink>Match approved captures</MatchingLink>
             <CaptureTable />
           </TagsProvider>
         </SpeciesProvider>

@@ -17,3 +17,52 @@ Feature: Capture matching handoff
     Then the event reaches the capture-created queue without legacy tree creation
     And retries do not create duplicate trees or capture associations
     And the panel eventually reflects the real matching outcome
+
+  @UC-MATCH-003 @implemented
+  Scenario: Review approved unmatched captures within their session project
+    Given a verifier chooses an organization and optionally a project or session
+    When they open capture matching
+    Then only approved active unmatched NDM captures in that scope are listed
+    And candidates are active trees within six metres with an observation at least thirty days earlier
+    And all active tree history belongs to the same organization and project
+    And grower primary membership does not determine ownership
+
+  @UC-MATCH-004 @implemented
+  Scenario: Confirm an existing tree using current versions
+    Given a verifier compares the capture with a candidate and its observation history
+    When they select that tree and supply a reason with current capture and tree versions
+    Then the owning Treetracker service links the capture and updates the latest observation atomically
+    And reviewer, time, reason, project, policy and measured distance are retained in the audit
+    And existing token links and capture ownership are unchanged
+
+  @UC-MATCH-005 @implemented
+  Scenario: Create a distinct tree only after explicit review
+    Given an approved unmatched capture is available
+    When the verifier confirms it represents a distinct new tree and supplies a reason
+    Then one NDM tree and its capture association are created atomically
+    And one raised TreeCreated outbox event is recorded but not published by the manual module
+    And retries with the same request return the original result
+    And a reused request with different contents is rejected
+
+  @UC-MATCH-006 @implemented
+  Scenario: Reject stale or unauthorized matching
+    Given a capture or candidate has changed or the caller lacks scoped verification permission
+    When the caller submits a matching decision
+    Then matching fails without partial tree or audit writes
+    And token-linked unmatched captures require reconciliation
+    And a read-only deployment refuses matching writes
+
+  @UC-MATCH-007 @implemented
+  Scenario: Enter matching from the work that needs it
+    Given the verifier is in Verify, Tracking Sessions, a grower profile or Projects
+    When they follow a matching action
+    Then organization and available session, project or capture filters are carried into matching
+    And a dashboard or Captures action opens the organization's matching queue
+    And a pending or rejected capture is not presented as eligible for matching
+
+  @UC-MATCH-008 @implemented
+  Scenario: Protect tree history during project allocation correction
+    Given a session contains tree-matched captures
+    When an administrator attempts to change its project
+    Then the correction is refused until tree history is reconciled
+    And the original project and matching audit remain unchanged

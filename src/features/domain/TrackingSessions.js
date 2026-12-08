@@ -1,3 +1,4 @@
+import MatchingLink from './MatchingLink';
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
@@ -204,6 +205,10 @@ export default function TrackingSessions() {
           <Button component={Link} to={'/verify?sessionId=' + row.id}>
             Verify session
           </Button>
+          <MatchingLink
+            organizationId={row.organization_id}
+            sessionId={row.id}
+          />
           <Button size="small" onClick={() => setSelected(row)}>
             View captures
           </Button>

@@ -1,3 +1,4 @@
+import MatchingLink from './MatchingLink';
 import { WorkerVerification } from './ContractActions';
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -200,6 +201,11 @@ export default function GrowerAccount({ growerId, organizationId, onClose }) {
                           >
                             Verify session
                           </Button>
+                          <MatchingLink
+                            organizationId={session.organization_id}
+                            sessionId={session.id}
+                            onClick={onClose}
+                          />
                         </TableCell>
                       </TableRow>
                     ))}

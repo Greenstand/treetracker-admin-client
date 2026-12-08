@@ -1,3 +1,4 @@
+import MatchingLink from './MatchingLink';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   Box,
@@ -79,6 +80,7 @@ export default function Verify() {
   const [saving, setSaving] = useState(false),
     [error, setError] = useState(''),
     [notice, setNotice] = useState('');
+  const [matchingTarget, setMatchingTarget] = useState(null);
   const attempt = useRef({ key: '', id: '' });
   const query = useDomainData('/verification', {
     ...filters,
@@ -170,6 +172,20 @@ export default function Verify() {
         method: 'POST',
         data: { ...payload, requestId: attempt.current.id },
       });
+      if (decision === 'approved') {
+        const orgs = [
+            ...new Set(
+              chosen.map((row) => row.organization_id).filter(Boolean)
+            ),
+          ],
+          sessions = [
+            ...new Set(chosen.map((row) => row.session_id).filter(Boolean)),
+          ];
+        setMatchingTarget({
+          organizationId: orgs.length === 1 ? orgs[0] : null,
+          sessionId: sessions.length === 1 ? sessions[0] : null,
+        });
+      } else setMatchingTarget(null);
       setSelected({});
       attempt.current = { key: '', id: '' };
       setNotice(
@@ -282,7 +298,14 @@ export default function Verify() {
       )}
       {notice && (
         <Box mb={2}>
-          <Alert severity="success">{notice}</Alert>
+          <Alert severity="success">
+            {notice}
+            {matchingTarget && (
+              <MatchingLink {...matchingTarget}>
+                Continue to matching
+              </MatchingLink>
+            )}
+          </Alert>
         </Box>
       )}
       {!allowed && (
@@ -503,13 +526,24 @@ export default function Verify() {
                       </Typography>
                     )}
                     {row.status === 'approved' && (
-                      <Typography variant="caption" display="block">
-                        {row.tree_id
-                          ? 'Matched to tree ' + shortId(row.tree_id)
-                          : row.processed_capture_id
-                          ? 'Awaiting tree matching'
-                          : 'Processed capture unavailable'}
-                      </Typography>
+                      <>
+                        <Typography variant="caption" display="block">
+                          {row.tree_id
+                            ? 'Matched to tree ' + shortId(row.tree_id)
+                            : row.processed_capture_id
+                            ? 'Awaiting tree matching'
+                            : 'Processed capture unavailable'}
+                        </Typography>
+                        {row.processed_capture_id && !row.tree_id && (
+                          <MatchingLink
+                            organizationId={row.organization_id}
+                            sessionId={row.session_id}
+                            captureId={row.id}
+                          >
+                            Match this capture
+                          </MatchingLink>
+                        )}
+                      </>
                     )}
                     {row.rejection_reason && (
                       <Typography variant="caption" display="block">

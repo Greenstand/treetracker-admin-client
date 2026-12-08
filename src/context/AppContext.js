@@ -8,7 +8,7 @@ import CapturesView from '../views/CapturesView';
 import EarningsView from '../views/EarningsView/EarningsView';
 import PaymentsView from '../views/PaymentsView/PaymentsView';
 import MessagingView from 'views/MessagingView';
-import MatchingToolView from '../views/MatchingToolView';
+import MatchingToolView from '../features/domain/CaptureMatching';
 import Stakeholder from '../views/StakeholdersView';
 import Account from '../components/Account';
 import Home from '../components/Home/Home';
@@ -180,12 +180,12 @@ export function getRoutes(user) {
       linkTo: '/capture-matching',
       component: MatchingToolView,
       icon: CompareIcon,
-      disabled:
-        process.env.REACT_APP_ENABLE_CAPTURE_MATCHING !== 'true' ||
-        !hasPermission(user, [
-          POLICIES.SUPER_PERMISSION,
-          POLICIES.MATCH_CAPTURES,
-        ]),
+      disabled: !hasPermission(user, [
+        POLICIES.SUPER_PERMISSION,
+        POLICIES.ADMIN,
+        POLICIES.ORGANIZATION,
+        POLICIES.MATCH_CAPTURES,
+      ]),
     },
     {
       name: 'Earnings',

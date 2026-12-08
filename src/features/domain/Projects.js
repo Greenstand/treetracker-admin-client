@@ -1,3 +1,4 @@
+import MatchingLink from './MatchingLink';
 import React, { useState } from 'react';
 import {
   Box,
@@ -297,6 +298,14 @@ export default function Projects() {
         <Button onClick={() => setGrowersProject(row)}>
           {row.growers} · Manage growers
         </Button>
+      ),
+    },
+    {
+      field: 'matching',
+      label: 'Matching',
+      sortable: false,
+      render: (row) => (
+        <MatchingLink organizationId={row.organization_id} projectId={row.id} />
       ),
     },
     { field: 'target_trees', label: 'Tree target' },
