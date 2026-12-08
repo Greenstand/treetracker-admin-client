@@ -204,6 +204,10 @@ export default function GrowerAccount({ growerId, organizationId, onClose }) {
                           <MatchingLink
                             organizationId={session.organization_id}
                             sessionId={session.id}
+                            disabled={
+                              !session.organization_id ||
+                              Number(session.approved) === 0
+                            }
                             onClick={onClose}
                           />
                         </TableCell>

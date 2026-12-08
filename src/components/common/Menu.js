@@ -18,6 +18,7 @@ const navigationOrder = {
   '/projects': 10,
   '/growers': 20,
   '/verify': 30,
+  '/capture-matching': 35,
   '/tracking-sessions': 40,
   '/captures': 50,
   '/organization-binding-requests': 51,

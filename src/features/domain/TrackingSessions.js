@@ -208,6 +208,7 @@ export default function TrackingSessions() {
           <MatchingLink
             organizationId={row.organization_id}
             sessionId={row.id}
+            disabled={!row.organization_id || Number(row.approved) === 0}
           />
           <Button size="small" onClick={() => setSelected(row)}>
             View captures
