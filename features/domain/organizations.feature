@@ -32,3 +32,11 @@ Feature: Platform organization management
     Then its identity is a Stakeholder UUID
     And no legacy public entity is created as a side effect
     And workflows requiring an existing numeric mobile/Keycloak mapping report it as missing until configured
+
+  @UC-ORG-005 @implemented
+  Scenario: Keep retired duplicates out of organization selectors
+    Given duplicate identities were audited and retired without changing their data
+    When organization selection options are loaded
+    Then only active organizations are offered
+    And platform administration can explicitly include inactive historical records
+    And an organization user cannot enable inactive-directory access

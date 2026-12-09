@@ -90,7 +90,8 @@ export function DomainPage({
                 )}
                 {(organizations.data?.rows || []).map((org) => (
                   <MenuItem key={org.id} value={org.id}>
-                    {org.name}
+                    {org.name?.trim() ||
+                      'Unnamed organization · ' + shortId(org.id)}
                   </MenuItem>
                 ))}
               </TextField>

@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import {
   Box,
+  Checkbox,
+  FormControlLabel,
   Button,
   Dialog,
   DialogActions,
@@ -119,6 +121,7 @@ export default function Organizations({ navigation }) {
     [direction, setDirection] = useState('asc'),
     [editor, setEditor] = useState(null),
     [notice, setNotice] = useState('');
+  const [includeInactive, setIncludeInactive] = useState(false);
   const query = useDomainData(
     '/organizations',
     {
@@ -127,6 +130,7 @@ export default function Organizations({ navigation }) {
       size,
       sort,
       direction,
+      includeInactive,
     },
     true,
     true
@@ -171,6 +175,18 @@ export default function Organizations({ navigation }) {
       }
     >
       {navigation}
+      <FormControlLabel
+        control={
+          <Checkbox
+            checked={includeInactive}
+            onChange={(e) => {
+              setIncludeInactive(e.target.checked);
+              setPage(0);
+            }}
+          />
+        }
+        label="Show inactive organizations"
+      />
       {notice && (
         <Box mb={3}>
           <Alert severity="success" onClose={() => setNotice('')}>

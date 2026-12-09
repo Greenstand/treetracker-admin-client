@@ -315,7 +315,9 @@
         "src/features/domain/OrganizationGrowers.js"
       ],
       "tests": [
-        "api:src/domain/service.test.ts"
+        "api:src/domain/service.test.ts",
+        "src/features/domain/Organizations.test.js",
+        "api:src/domain/organizationDirectory.test.ts"
       ]
     },
     {
