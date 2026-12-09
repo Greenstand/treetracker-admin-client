@@ -141,3 +141,5 @@ it('downloads selected columns with applied filters and catches network failures
     0
   );
 });
+
+it('starts a CSV attachment download and closes the export dialog on success',async()=>{open();fireEvent.click(screen.getByRole('button',{name:'Export captures'}));fireEvent.click(screen.getByRole('button',{name:'Download CSV'}));await waitFor(()=>expect(URL.createObjectURL).toHaveBeenCalled());expect(HTMLAnchorElement.prototype.click).toHaveBeenCalled();await waitFor(()=>expect(screen.queryByRole('button',{name:'Download CSV'})).not.toBeInTheDocument());});

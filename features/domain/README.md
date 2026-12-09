@@ -44,12 +44,12 @@ Identity and Stripe interactions must use explicitly approved non-production fix
 - NDM writes use Stakeholder, Herbarium, Field Data, Treetracker and Contracts ownership. Existing legacy screens are labelled rather than silently called migrated.
 - Org user / Admin is a UI preview, not impersonation or reduced server privilege. Audit actors remain the real signed-in identity.
 - A saved empty species selection is different from inheritance; new projects start empty.
-- Approval records a raised matching event; event publication/tree matching is a pending dependency.
+- Approval records a raised matching event; manual NDM tree matching is implemented while automatic event publication/reconciliation remains pending.
 - Mobile session `project_id` upload support is pending; admin allocation correction is implemented.
-- Captures export retains a legacy contract; its complete NDM migration and remaining legacy global-tag consumers are pending.
+- Captures now reads and exports the scoped NDM directory; its old legacy providers and global tag catalogue are no longer mounted.
 - The Users view is the `org-admin-saas` directory, not a general grower or every-Keycloak-user list. No subscription and unavailable billing are distinct.
 - Configured allowance proposals remain labelled. Quota warnings are implemented; server quota enforcement and subscription-gated wallet/admin policy are pending.
-- Project media currently uses URLs. Managed file upload, contract creation/signing/payout and richer Account billing/login-session information remain pending.
+- Project media currently uses URLs. Contract creation/signing and manual payment records/private proof are implemented. Managed project-media uploads, automatic earnings/provider payouts and richer Account login-session information remain pending.
 - Historical actors, Latin names, organization mappings, coordinates and other missing fields must not be invented.
 
 ## View and use-case index
@@ -70,8 +70,8 @@ Paths marked `api:` refer to Greenstand/treetracker-admin-api (draft PR #699). O
 | [NDM capture approval and rejection](verification.feature)<br>`VER` (11 scenarios) | NDM capture approval and rejection | `/verify` | `src/features/domain/Verify.js` | `src/features/domain/Verify.test.js`<br>`api:src/domain/verification.test.ts` |
 | [Session selection and verification statistics](session-verification.feature)<br>`VS` (4 scenarios) | Session selection and verification statistics | `/verify` | `src/features/domain/VerificationSession.js` | `src/features/domain/VerificationSession.test.js`<br>`api:src/domain/service.test.ts` |
 | [Organization capture tags and project suggestions](capture-tags.feature)<br>`TAG` (7 scenarios) | Organization capture tags and project suggestions | `/verify` | `src/features/domain/CaptureTagPicker.js` | `src/features/domain/CaptureTagPicker.test.js`<br>`api:src/domain/captureTags.test.ts` |
-| [Capture matching handoff](capture-matching.feature)<br>`MATCH` (2 scenarios) | Capture matching handoff | `/verify`<br>`/tracking-sessions` | `api:src/domain/verification.ts` | `api:src/domain/verification.test.ts` |
-| [Capture search and export](captures-and-export.feature)<br>`CAP` (4 scenarios) | Capture search and export | `/captures` | `src/views/CapturesView.js`<br>`src/components/Captures/CaptureTable.js` | `features/capture.feature` |
+| [Capture matching](capture-matching.feature)<br>`MATCH` (8 scenarios) | Manual NDM matching and contextual handoff | `/capture-matching`<br>`/verify`<br>`/tracking-sessions` | `src/features/domain/CaptureMatching.js`<br>`src/features/domain/MatchingLink.js` | `src/features/domain/CaptureMatching.test.js`<br>`api:src/domain/matching.test.ts` |
+| [Capture search and export](captures-and-export.feature)<br>`CAP` (6 scenarios) | NDM capture directory and selected-column export | `/captures` | `src/features/domain/Captures.js`<br>`api:src/domain/captures.ts` | `src/features/domain/Captures.test.js`<br>`api:src/domain/captures.test.ts` |
 | [Contracts and authorized documents](contracts.feature)<br>`CON` (18 scenarios) | Contracts and authorized documents | `/contracts` | `src/features/domain/Contracts.js`<br>`src/features/domain/ContractActions.js`<br>`src/features/domain/Agreements.js` | `api:src/domain/contracts.test.ts` |
 | [Organization and project species selections](organization-species.feature)<br>`SP` (8 scenarios) | Organization and project species selections | `/organization-species` | `src/features/domain/Species.js`<br>`src/features/domain/LocalNamePicker.js` | `src/features/domain/LocalNamePicker.test.js`<br>`api:src/domain/service.test.ts` |
 | [Platform Herbarium catalogue and botanical identity](herbarium.feature)<br>`HERB` (8 scenarios) | Platform Herbarium catalogue and botanical identity | `/admin-species` | `src/features/domain/Species.js`<br>`src/features/domain/SpeciesSources.js` | `src/features/domain/SpeciesSources.test.js`<br>`api:src/domain/service.test.ts` |
