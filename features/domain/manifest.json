@@ -224,10 +224,12 @@
       ],
       "sources": [
         "src/views/CapturesView.js",
-        "src/components/Captures/CaptureTable.js"
+        "src/features/domain/Captures.js",
+        "api:src/domain/captures.ts"
       ],
       "tests": [
-        "features/capture.feature"
+        "src/features/domain/Captures.test.js",
+        "api:src/domain/captures.test.ts"
       ]
     },
     {
