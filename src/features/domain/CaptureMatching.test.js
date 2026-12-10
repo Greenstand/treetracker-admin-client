@@ -71,11 +71,11 @@ it('asks platform users to choose an organization before matching', () => {
   expect(screen.getByText(/Choose one organization/)).toBeInTheDocument();
   expect(screen.queryByText('Create new tree')).not.toBeInTheDocument();
 });
-it('requires an explicit selected tree and a reason then forwards both versions', async () => {
+it('requires an explicit selected tree and an optional note then forwards both versions', async () => {
   open();
   fireEvent.click(screen.getByText('Select tree tree'));
-  expect(screen.getByRole('button', { name: 'Confirm match' })).toBeDisabled();
-  fireEvent.change(screen.getByLabelText('Matching reason'), {
+  expect(screen.getByRole('button', { name: 'Confirm match' })).toBeEnabled();
+  fireEvent.change(screen.getByLabelText('Matching reason (optional)'), {
     target: { value: 'Same tree on revisit' },
   });
   fireEvent.click(screen.getByRole('button', { name: 'Confirm match' }));
@@ -97,7 +97,7 @@ it('requires an explicit selected tree and a reason then forwards both versions'
 });
 it('does not create a tree without explicit distinct-tree confirmation', async () => {
   open();
-  fireEvent.change(screen.getByLabelText('Matching reason'), {
+  fireEvent.change(screen.getByLabelText('Matching reason (optional)'), {
     target: { value: 'Distinct tree' },
   });
   expect(
@@ -202,4 +202,57 @@ it('scores only valid distances within the candidate radius', () => {
       expect(proximityScore(distance)).toBeNull();
     }
   );
+});
+
+it('selects a dropped current candidate without saving and accepts an empty note', async () => {
+  open();
+  const data = new Map();
+  const dataTransfer = {
+    setData: (k, v) => data.set(k, v),
+    getData: (k) => data.get(k),
+    types: ['application/x-treetracker-candidate'],
+  };
+  fireEvent.dragStart(screen.getByLabelText('Draggable candidate photo'), {
+    dataTransfer,
+  });
+  fireEvent.drop(
+    screen.getByRole('region', { name: 'Capture matching drop area' }),
+    { dataTransfer }
+  );
+  expect(domainRequest).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole('button', { name: 'Confirm match' }));
+  await waitFor(() =>
+    expect(domainRequest).toHaveBeenCalledWith(
+      '/matching/capture/decision',
+      expect.objectContaining({
+        data: expect.objectContaining({ treeId: 'tree', reason: '' }),
+      })
+    )
+  );
+});
+it('ignores foreign and stale drag data', () => {
+  open();
+  for (const payload of [
+    {
+      captureId: 'other',
+      captureVersion: capture.version,
+      treeId: tree.id,
+      treeVersion: tree.version,
+    },
+    {
+      captureId: capture.id,
+      captureVersion: capture.version,
+      treeId: tree.id,
+      treeVersion: 'stale',
+    },
+  ]) {
+    fireEvent.drop(
+      screen.getByRole('region', { name: 'Capture matching drop area' }),
+      { dataTransfer: { getData: () => JSON.stringify(payload) } }
+    );
+    expect(
+      screen.queryByRole('button', { name: 'Confirm match' })
+    ).not.toBeInTheDocument();
+  }
+  expect(domainRequest).not.toHaveBeenCalled();
 });

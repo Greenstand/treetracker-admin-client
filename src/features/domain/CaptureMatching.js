@@ -155,7 +155,8 @@ function Audit() {
                 Capture {shortId(e.capture_id)} → Tree {shortId(e.tree_id)}
               </Typography>
               <Typography variant="body2">
-                {e.reason} · Reviewer {shortId(e.reviewer_id)}
+                {e.reason || 'No note added'} · Reviewer{' '}
+                {shortId(e.reviewer_id)}
               </Typography>
             </Box>
           ))}
@@ -248,6 +249,28 @@ export default function CaptureMatching() {
     setHistoryTree(null);
     setError('');
   }, [current?.id]);
+  const dropCandidate = (event) => {
+    event.preventDefault();
+    if (busy || detail.isFetching || !capture) return;
+    try {
+      const dropped = JSON.parse(
+        event.dataTransfer.getData('application/x-treetracker-candidate')
+      );
+      const candidate = candidates.find(
+        (t) => t.id === dropped.treeId && t.version === dropped.treeVersion
+      );
+      if (
+        dropped.captureId !== capture.id ||
+        dropped.captureVersion !== capture.version ||
+        !candidate
+      )
+        return;
+      setTreeId(candidate.id);
+      setConfirmNew(false);
+    } catch (_) {
+      // Ignore unrelated or stale drag data. Selecting never saves a decision.
+    }
+  };
   const save = async () => {
     if (!capture) return;
     setBusy(true);
@@ -431,8 +454,30 @@ export default function CaptureMatching() {
               {capture && (
                 <Grid container spacing={3}>
                   <Grid item xs={12} md={6}>
-                    <Paper variant="outlined" style={{ padding: 16 }}>
+                    <Paper
+                      variant="outlined"
+                      style={{ padding: 16 }}
+                      role="region"
+                      aria-label="Capture matching drop area"
+                      onDragOver={(event) => {
+                        if (
+                          !busy &&
+                          !detail.isFetching &&
+                          Array.from(event.dataTransfer.types || []).includes(
+                            'application/x-treetracker-candidate'
+                          )
+                        ) {
+                          event.preventDefault();
+                          event.dataTransfer.dropEffect = 'copy';
+                        }
+                      }}
+                      onDrop={dropCandidate}
+                    >
                       <Typography variant="h6">Approved capture</Typography>
+                      <Typography variant="caption">
+                        Drag a candidate photo here, or use Select tree. Then
+                        confirm the match.
+                      </Typography>
                       <CandidateScore tree={chosen} />
                       {(capture.token_id || capture.token_issued) && (
                         <Alert severity="warning">
@@ -492,7 +537,27 @@ export default function CaptureMatching() {
                       )}
                       {candidates.map((tree) => (
                         <Box key={tree.id} my={2}>
-                          <Photo url={tree.image_url} label="Candidate tree" />
+                          <Box
+                            draggable={!busy && !detail.isFetching}
+                            aria-label="Draggable candidate photo"
+                            onDragStart={(event) => {
+                              event.dataTransfer.effectAllowed = 'copy';
+                              event.dataTransfer.setData(
+                                'application/x-treetracker-candidate',
+                                JSON.stringify({
+                                  captureId: capture.id,
+                                  captureVersion: capture.version,
+                                  treeId: tree.id,
+                                  treeVersion: tree.version,
+                                })
+                              );
+                            }}
+                          >
+                            <Photo
+                              url={tree.image_url}
+                              label="Candidate tree"
+                            />
+                          </Box>
                           <CandidateScore tree={tree} selected={false} />
                           <Typography>
                             Tree {shortId(tree.id)} ·{' '}
@@ -563,7 +628,7 @@ export default function CaptureMatching() {
                         fullWidth
                         multiline
                         variant="outlined"
-                        label="Matching reason"
+                        label="Matching reason (optional)"
                         value={reason}
                         onChange={(e) => setReason(e.target.value)}
                         inputProps={{ maxLength: 2000 }}
@@ -576,7 +641,6 @@ export default function CaptureMatching() {
                           busy ||
                           Boolean(capture.token_id || capture.token_issued) ||
                           detail.isFetching ||
-                          !reason.trim() ||
                           (!treeId && !confirmNew) ||
                           Boolean(treeId && !chosen)
                         }

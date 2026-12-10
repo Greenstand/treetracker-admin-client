@@ -30,15 +30,15 @@ Feature: Capture matching handoff
   @UC-MATCH-004 @implemented
   Scenario: Confirm an existing tree using current versions
     Given a verifier compares the capture with a candidate and its observation history
-    When they select that tree and supply a reason with current capture and tree versions
+    When they select that tree with current capture and tree versions
     Then the owning Treetracker service links the capture and updates the latest observation atomically
-    And reviewer, time, reason, project, policy and measured distance are retained in the audit
+    And reviewer, time, optional reason, project, policy and measured distance are retained in the audit
     And existing token links and capture ownership are unchanged
 
   @UC-MATCH-005 @implemented
   Scenario: Create a distinct tree only after explicit review
     Given an approved unmatched capture is available
-    When the verifier confirms it represents a distinct new tree and supplies a reason
+    When the verifier confirms it represents a distinct new tree
     Then one NDM tree and its capture association are created atomically
     And one raised TreeCreated outbox event is recorded but not published by the manual module
     And retries with the same request return the original result
@@ -76,3 +76,12 @@ Feature: Capture matching handoff
     And the score is labelled as proximity rather than visual confidence or match probability
     And missing or invalid distance never receives a score
     And selecting a candidate does not save a matching decision
+
+  @UC-MATCH-010 @implemented
+  Scenario: Drag a current candidate without committing a decision
+    Given a verifier reviews an unmatched capture and its current candidates
+    When they drag a candidate photo onto the capture
+    Then that candidate is selected and its proximity score appears on the left
+    And no decision is saved until Confirm match is pressed
+    And foreign or stale drag payloads are ignored
+    And a matching reason may be omitted while reviewer and decision audit are retained
