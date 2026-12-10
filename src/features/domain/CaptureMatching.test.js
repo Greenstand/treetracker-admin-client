@@ -178,11 +178,18 @@ it('carries a deep-linked capture/session and preselects platform organization c
 
 it('shows the selected candidate score on the capture side without saving', () => {
   open();
-  expect(screen.queryByRole('meter')).not.toBeInTheDocument();
-  fireEvent.click(screen.getByText('Select tree tree'));
-  expect(screen.getByRole('meter')).toHaveAttribute('aria-valuenow', '7');
   expect(
-    screen.getByText(/Distance only · not visual confidence/)
+    screen.getByRole('meter', { name: 'Candidate proximity score' })
+  ).toHaveAttribute('aria-valuenow', '7');
+  expect(
+    screen.queryByRole('meter', { name: 'Selected candidate proximity score' })
+  ).not.toBeInTheDocument();
+  fireEvent.click(screen.getByText('Select tree tree'));
+  expect(
+    screen.getByRole('meter', { name: 'Selected candidate proximity score' })
+  ).toHaveAttribute('aria-valuenow', '7');
+  expect(
+    screen.getAllByText(/Distance only · not visual confidence/)[0]
   ).toBeInTheDocument();
   expect(domainRequest).not.toHaveBeenCalled();
 });

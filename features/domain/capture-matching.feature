@@ -71,7 +71,8 @@ Feature: Capture matching handoff
   Scenario: Explain the selected candidate proximity score
     Given an eligible candidate tree is available
     When the verifier selects the candidate
-    Then the capture side shows ten segments and a numeric score based only on distance within six metres
+    Then each candidate shows a proximity score before selection
+    And the capture side shows ten segments and a numeric score based only on distance within six metres
     And the score is labelled as proximity rather than visual confidence or match probability
     And missing or invalid distance never receives a score
     And selecting a candidate does not save a matching decision

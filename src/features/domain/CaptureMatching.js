@@ -26,19 +26,25 @@ export function proximityScore(distance) {
   if (!Number.isFinite(metres) || metres < 0 || metres > 6) return null;
   return Math.max(1, 10 - Math.floor((metres / 6) * 10));
 }
-function CandidateScore({ tree }) {
+function CandidateScore({ tree, selected = true }) {
   const score = proximityScore(tree?.distance_m);
   return (
     <Box my={2}>
       <Typography variant="subtitle2">
-        {tree ? 'Selected candidate proximity' : 'Candidate proximity'}
+        {tree && selected
+          ? 'Selected candidate proximity'
+          : 'Candidate proximity'}
         {score !== null ? ` · ${score}/10` : ''}
       </Typography>
       {score !== null && (
         <Tooltip title="Distance within the 6 m search radius: 10 is closest, 1 is furthest. Date and project rules are eligibility checks. Photos are not analyzed; this is not a match probability.">
           <Box
             role="meter"
-            aria-label="Selected candidate proximity score"
+            aria-label={
+              selected
+                ? 'Selected candidate proximity score'
+                : 'Candidate proximity score'
+            }
             aria-valuemin={1}
             aria-valuemax={10}
             aria-valuenow={score}
@@ -487,6 +493,7 @@ export default function CaptureMatching() {
                       {candidates.map((tree) => (
                         <Box key={tree.id} my={2}>
                           <Photo url={tree.image_url} label="Candidate tree" />
+                          <CandidateScore tree={tree} selected={false} />
                           <Typography>
                             Tree {shortId(tree.id)} ·{' '}
                             {Number(tree.distance_m).toFixed(1)} m away
