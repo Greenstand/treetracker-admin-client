@@ -66,3 +66,12 @@ Feature: Capture matching handoff
     When an administrator attempts to change its project
     Then the correction is refused until tree history is reconciled
     And the original project and matching audit remain unchanged
+
+  @UC-MATCH-009 @implemented
+  Scenario: Explain the selected candidate proximity score
+    Given an eligible candidate tree is available
+    When the verifier selects the candidate
+    Then the capture side shows ten segments and a numeric score based only on distance within six metres
+    And the score is labelled as proximity rather than visual confidence or match probability
+    And missing or invalid distance never receives a score
+    And selecting a candidate does not save a matching decision

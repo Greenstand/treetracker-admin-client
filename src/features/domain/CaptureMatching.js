@@ -10,6 +10,7 @@ import {
   TextField,
   Typography,
   Divider,
+  Tooltip,
 } from '@material-ui/core';
 import { Alert } from '@material-ui/lab';
 import { useLocation } from 'react-router-dom';
@@ -17,6 +18,59 @@ import { useDomain, useDomainData } from './DomainContext';
 import { domainRequest, errorMessage } from './api';
 import { DomainPage, QueryState, dateTime, safeUrl, shortId } from './shared';
 import GrowerAccount from './GrowerAccount';
+// A review aid, not an estimated probability or an image comparison.
+export function proximityScore(distance) {
+  if (distance === null || distance === undefined || distance === '')
+    return null;
+  const metres = Number(distance);
+  if (!Number.isFinite(metres) || metres < 0 || metres > 6) return null;
+  return Math.max(1, 10 - Math.floor((metres / 6) * 10));
+}
+function CandidateScore({ tree }) {
+  const score = proximityScore(tree?.distance_m);
+  return (
+    <Box my={2}>
+      <Typography variant="subtitle2">
+        {tree ? 'Selected candidate proximity' : 'Candidate proximity'}
+        {score !== null ? ` · ${score}/10` : ''}
+      </Typography>
+      {score !== null && (
+        <Tooltip title="Distance within the 6 m search radius: 10 is closest, 1 is furthest. Date and project rules are eligibility checks. Photos are not analyzed; this is not a match probability.">
+          <Box
+            role="meter"
+            aria-label="Selected candidate proximity score"
+            aria-valuemin={1}
+            aria-valuemax={10}
+            aria-valuenow={score}
+            aria-valuetext={`${score} out of 10, based on distance only`}
+            display="flex"
+            mt={1}
+          >
+            {Array.from({ length: 10 }, (_, i) => (
+              <Box
+                key={i}
+                aria-hidden="true"
+                bgcolor={i < score ? 'success.main' : 'grey.300'}
+                flex={1}
+                height={6}
+                mr={0.5}
+                borderRadius={2}
+                style={{ maxWidth: 24 }}
+              />
+            ))}
+          </Box>
+        </Tooltip>
+      )}
+      <Typography variant="caption" color="textSecondary" display="block">
+        {tree
+          ? score === null
+            ? 'Distance unavailable. Review the photos and observation history.'
+            : 'Distance only · not visual confidence. Confirm using the photos and history.'
+          : 'Select a candidate to see its score. Photos must be reviewed.'}
+      </Typography>
+    </Box>
+  );
+}
 function Photo({ url, label }) {
   return safeUrl(url) ? (
     <img
@@ -373,6 +427,7 @@ export default function CaptureMatching() {
                   <Grid item xs={12} md={6}>
                     <Paper variant="outlined" style={{ padding: 16 }}>
                       <Typography variant="h6">Approved capture</Typography>
+                      <CandidateScore tree={chosen} />
                       {(capture.token_id || capture.token_issued) && (
                         <Alert severity="warning">
                           This unmatched capture has token links and needs

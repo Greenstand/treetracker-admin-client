@@ -2,7 +2,7 @@ import React from 'react';
 import '@testing-library/jest-dom/extend-expect';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import CaptureMatching from './CaptureMatching';
+import CaptureMatching, { proximityScore } from './CaptureMatching';
 import { useDomain, useDomainData } from './DomainContext';
 import { domainRequest } from './api';
 jest.mock('./DomainContext', () => ({
@@ -173,5 +173,26 @@ it('carries a deep-linked capture/session and preselects platform organization c
     '/matching',
     expect.objectContaining({ sessionId: 'session', captureId: 'capture' }),
     true
+  );
+});
+
+it('shows the selected candidate score on the capture side without saving', () => {
+  open();
+  expect(screen.queryByRole('meter')).not.toBeInTheDocument();
+  fireEvent.click(screen.getByText('Select tree tree'));
+  expect(screen.getByRole('meter')).toHaveAttribute('aria-valuenow', '7');
+  expect(
+    screen.getByText(/Distance only · not visual confidence/)
+  ).toBeInTheDocument();
+  expect(domainRequest).not.toHaveBeenCalled();
+});
+it('scores only valid distances within the candidate radius', () => {
+  expect(proximityScore(0)).toBe(10);
+  expect(proximityScore(3)).toBe(5);
+  expect(proximityScore(6)).toBe(1);
+  [null, undefined, '', -1, 6.1, NaN, Infinity, 'unknown'].forEach(
+    (distance) => {
+      expect(proximityScore(distance)).toBeNull();
+    }
   );
 });
