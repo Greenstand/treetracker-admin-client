@@ -48,6 +48,7 @@ export function DomainPage({
   children,
   actions,
   selectOrganization = true,
+  compact = false,
 }) {
   const domain = useDomain();
   const organizations = useDomainData(
@@ -61,13 +62,17 @@ export function DomainPage({
   }, [title]);
   return (
     <AppLayout>
-      <Box component="main" p={6} style={{ flex: 1, minWidth: 0 }}>
+      <Box
+        component="main"
+        p={compact ? 3 : 6}
+        style={{ flex: 1, minWidth: 0 }}
+      >
         <Box
           display="flex"
           alignItems="center"
           justifyContent="space-between"
           flexWrap="wrap"
-          mb={5}
+          mb={compact ? 2 : 5}
         >
           <Typography component="h1" variant="h5">
             {title}

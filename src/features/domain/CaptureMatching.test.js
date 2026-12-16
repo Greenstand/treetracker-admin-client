@@ -69,12 +69,15 @@ it('asks platform users to choose an organization before matching', () => {
   useDomain.mockReturnValue({ platform: true, organizationId: null });
   open();
   expect(screen.getByText(/Choose one organization/)).toBeInTheDocument();
-  expect(screen.queryByText('Create new tree')).not.toBeInTheDocument();
+  expect(
+    screen.queryByRole('button', { name: 'Register new tree' })
+  ).not.toBeInTheDocument();
 });
 it('requires an explicit selected tree and an optional note then forwards both versions', async () => {
   open();
-  fireEvent.click(screen.getByText('Select tree tree'));
+  fireEvent.click(screen.getByRole('button', { name: 'Select this tree' }));
   expect(screen.getByRole('button', { name: 'Confirm match' })).toBeEnabled();
+  fireEvent.click(screen.getByRole('button', { name: 'Add note (optional)' }));
   fireEvent.change(screen.getByLabelText('Matching reason (optional)'), {
     target: { value: 'Same tree on revisit' },
   });
@@ -97,14 +100,18 @@ it('requires an explicit selected tree and an optional note then forwards both v
 });
 it('does not create a tree without explicit distinct-tree confirmation', async () => {
   open();
+  fireEvent.click(
+    screen.getByRole('button', { name: 'None of these — review as a new tree' })
+  );
+  fireEvent.click(screen.getByRole('button', { name: 'Add note (optional)' }));
   fireEvent.change(screen.getByLabelText('Matching reason (optional)'), {
     target: { value: 'Distinct tree' },
   });
   expect(
-    screen.getByRole('button', { name: 'Create new tree' })
+    screen.getByRole('button', { name: 'Register new tree' })
   ).toBeDisabled();
   fireEvent.click(screen.getByLabelText(/I reviewed the evidence/));
-  fireEvent.click(screen.getByRole('button', { name: 'Create new tree' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Register new tree' }));
   await waitFor(() =>
     expect(domainRequest).toHaveBeenCalledWith(
       '/matching/capture/decision',
@@ -129,7 +136,7 @@ it('skip advances the review without writing a match', () => {
     isFetching: false,
   }));
   open();
-  fireEvent.click(screen.getByText('Skip / next'));
+  fireEvent.click(screen.getByRole('button', { name: 'Next without saving' }));
   expect(domainRequest).not.toHaveBeenCalled();
 });
 
@@ -145,8 +152,12 @@ it('keeps session navigation usable while capture details are loading', () => {
     refetch: jest.fn(),
   }));
   open();
-  expect(screen.getByRole('button', { name: 'Skip / next' })).toBeEnabled();
-  expect(screen.queryByText('Create new tree')).not.toBeInTheDocument();
+  expect(
+    screen.getByRole('button', { name: 'Next without saving' })
+  ).toBeEnabled();
+  expect(
+    screen.queryByRole('button', { name: 'Register new tree' })
+  ).not.toBeInTheDocument();
 });
 it('carries a deep-linked capture/session and preselects platform organization context', () => {
   const org = '11111111-2222-4333-8444-555555555555',
@@ -184,7 +195,7 @@ it('shows the selected candidate score on the capture side without saving', () =
   expect(
     screen.queryByRole('meter', { name: 'Selected candidate proximity score' })
   ).not.toBeInTheDocument();
-  fireEvent.click(screen.getByText('Select tree tree'));
+  fireEvent.click(screen.getByRole('button', { name: 'Select this tree' }));
   expect(
     screen.getByRole('meter', { name: 'Selected candidate proximity score' })
   ).toHaveAttribute('aria-valuenow', '7');
@@ -252,7 +263,239 @@ it('ignores foreign and stale drag data', () => {
     );
     expect(
       screen.queryByRole('button', { name: 'Confirm match' })
-    ).not.toBeInTheDocument();
+    ).toBeDisabled();
   }
   expect(domainRequest).not.toHaveBeenCalled();
+});
+it('starts with the queue that actually has tree candidates', () => {
+  open();
+  expect(useDomainData).toHaveBeenCalledWith(
+    '/matching',
+    expect.objectContaining({ reviewMode: 'candidates' }),
+    true
+  );
+});
+it('clears the selected tree when moving to another comparison', () => {
+  useDomainData.mockImplementation((path) => ({
+    data:
+      path === '/matching'
+        ? { rows: [capture] }
+        : path === '/matching/capture'
+        ? { capture, candidates: [tree, { ...tree, id: 'second' }] }
+        : { rows: [] },
+    refetch: jest.fn(),
+    isFetching: false,
+  }));
+  open();
+  fireEvent.click(screen.getByRole('button', { name: 'Select this tree' }));
+  expect(screen.getByRole('button', { name: 'Confirm match' })).toBeEnabled();
+  fireEvent.click(screen.getByRole('button', { name: 'Next tree' }));
+  expect(screen.getByRole('button', { name: 'Confirm match' })).toBeDisabled();
+  expect(screen.getByText(/Tree second/)).toBeInTheDocument();
+  expect(domainRequest).not.toHaveBeenCalled();
+});
+it('enlarges the two photographs without making a decision', () => {
+  open();
+  fireEvent.click(
+    screen.getByRole('button', { name: 'Enlarge current capture photo' })
+  );
+  expect(
+    screen.getByRole('dialog', { name: 'Compare photographs' })
+  ).toBeInTheDocument();
+  expect(screen.getByAltText('Enlarged current capture')).toBeInTheDocument();
+  expect(
+    screen.getByAltText('Enlarged earlier observation')
+  ).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Close photographs' }));
+  expect(domainRequest).not.toHaveBeenCalled();
+});
+it('does not return to a previously skipped capture after saving', async () => {
+  const a = { ...capture, id: 'a', image_url: 'https://example.org/a.jpg' },
+    b = { ...capture, id: 'b', image_url: 'https://example.org/b.jpg' },
+    c = { ...capture, id: 'c', image_url: 'https://example.org/c.jpg' };
+  let pending = [a, b, c];
+  const refetch = jest.fn().mockImplementation(async () => {
+    pending = [a, c];
+    return { data: { rows: pending } };
+  });
+  useDomainData.mockImplementation((path) => ({
+    data:
+      path === '/matching'
+        ? { rows: pending }
+        : path.startsWith('/matching/')
+        ? {
+            capture: pending.find((r) => path === '/matching/' + r.id),
+            candidates: [tree],
+          }
+        : { rows: [] },
+    refetch,
+    isFetching: false,
+  }));
+  open();
+  fireEvent.click(screen.getByRole('button', { name: 'Next without saving' }));
+  expect(screen.getByAltText('Current capture')).toHaveAttribute(
+    'src',
+    b.image_url
+  );
+  fireEvent.click(screen.getByRole('button', { name: 'Select this tree' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Confirm match' }));
+  await waitFor(() =>
+    expect(screen.getByAltText('Current capture')).toHaveAttribute(
+      'src',
+      c.image_url
+    )
+  );
+  expect(domainRequest).toHaveBeenCalledWith(
+    '/matching/b/decision',
+    expect.anything()
+  );
+  expect(screen.getByText('1 saved this visit')).toBeInTheDocument();
+});
+it('retries an uncertain command with its original request ID', async () => {
+  let serial = 0;
+  window.crypto.randomUUID = jest.fn(() => `request-${++serial}`);
+  domainRequest
+    .mockRejectedValueOnce(new Error('Network interrupted'))
+    .mockResolvedValue({ tree_id: 'tree' });
+  open();
+  fireEvent.click(screen.getByRole('button', { name: 'Select this tree' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Confirm match' }));
+  await screen.findByText(/Network interrupted/);
+  fireEvent.click(screen.getByRole('button', { name: 'Confirm match' }));
+  await waitFor(() => expect(domainRequest).toHaveBeenCalledTimes(2));
+  expect(domainRequest.mock.calls[0][1].data.requestId).toBe(
+    domainRequest.mock.calls[1][1].data.requestId
+  );
+});
+it('distinguishes a saved decision from a failed queue refresh', async () => {
+  useDomainData.mockImplementation((path) => ({
+    data:
+      path === '/matching'
+        ? { rows: [capture] }
+        : path === '/matching/capture'
+        ? { capture, candidates: [tree] }
+        : { rows: [] },
+    refetch: jest.fn().mockRejectedValue(new Error('Refresh failed')),
+    isFetching: false,
+  }));
+  open();
+  fireEvent.click(screen.getByRole('button', { name: 'Select this tree' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Confirm match' }));
+  await screen.findByText(/Your decision was saved/);
+  expect(screen.getByRole('button', { name: 'Confirm match' })).toBeDisabled();
+  expect(domainRequest).toHaveBeenCalledTimes(1);
+});
+it('explains missing candidates and requires a deliberate new-tree confirmation', () => {
+  useDomainData.mockImplementation((path) => ({
+    data:
+      path === '/matching'
+        ? { rows: [capture] }
+        : path === '/matching/capture'
+        ? { capture, candidates: [] }
+        : { rows: [] },
+    refetch: jest.fn(),
+    isFetching: false,
+  }));
+  open();
+  expect(screen.getByText('No eligible earlier tree')).toBeInTheDocument();
+  expect(
+    screen.getByText(/This may be a first observation/)
+  ).toBeInTheDocument();
+  expect(
+    screen.queryByText(
+      'Select a candidate to see its score. Photos must be reviewed.'
+    )
+  ).not.toBeInTheDocument();
+  expect(
+    screen.getByRole('button', { name: 'Register new tree' })
+  ).toBeDisabled();
+  fireEvent.click(screen.getByLabelText(/I reviewed the evidence/));
+  expect(
+    screen.getByRole('button', { name: 'Register new tree' })
+  ).toBeEnabled();
+  expect(domainRequest).not.toHaveBeenCalled();
+});
+it('handles an empty or still-loading queue without rendering stale capture actions', () => {
+  useDomainData.mockReturnValue({
+    data: undefined,
+    isFetching: true,
+    refetch: jest.fn(),
+  });
+  open();
+  expect(
+    screen.queryByRole('region', { name: 'Matching decision' })
+  ).not.toBeInTheDocument();
+});
+it('shows a route to baseline review when the comparison queue is empty', () => {
+  useDomainData.mockReturnValue({
+    data: { rows: [] },
+    isFetching: false,
+    refetch: jest.fn(),
+  });
+  open();
+  expect(
+    screen.getByText(/No observations have an eligible earlier tree/)
+  ).toBeInTheDocument();
+  expect(
+    screen.getByRole('button', {
+      name: 'Review observations without candidates',
+    })
+  ).toBeEnabled();
+});
+it('keeps the selected photograph visible if candidates reorder in the background', () => {
+  const selected = { ...tree, image_url: 'https://example.org/selected.jpg' };
+  let candidates = [selected];
+  useDomainData.mockImplementation((path) => ({
+    data:
+      path === '/matching'
+        ? { rows: [capture] }
+        : path === '/matching/capture'
+        ? { capture, candidates }
+        : { rows: [] },
+    refetch: jest.fn(),
+    isFetching: false,
+  }));
+  const view = open();
+  fireEvent.click(screen.getByRole('button', { name: 'Select this tree' }));
+  candidates = [
+    {
+      ...tree,
+      id: 'new-nearer-tree',
+      image_url: 'https://example.org/new.jpg',
+    },
+    selected,
+  ];
+  view.rerender(
+    <MemoryRouter>
+      <CaptureMatching />
+    </MemoryRouter>
+  );
+  expect(screen.getByAltText('Candidate tree')).toHaveAttribute(
+    'src',
+    selected.image_url
+  );
+  expect(screen.getByRole('button', { name: 'Confirm match' })).toBeEnabled();
+});
+it('requires a new review after the current capture version changes', () => {
+  let version = capture.version;
+  useDomainData.mockImplementation((path) => ({
+    data:
+      path === '/matching'
+        ? { rows: [capture] }
+        : path === '/matching/capture'
+        ? { capture: { ...capture, version }, candidates: [tree] }
+        : { rows: [] },
+    refetch: jest.fn(),
+    isFetching: false,
+  }));
+  const view = open();
+  fireEvent.click(screen.getByRole('button', { name: 'Select this tree' }));
+  expect(screen.getByRole('button', { name: 'Confirm match' })).toBeEnabled();
+  version = '2026-12-09 10:00:00+00';
+  view.rerender(
+    <MemoryRouter>
+      <CaptureMatching />
+    </MemoryRouter>
+  );
+  expect(screen.getByRole('button', { name: 'Confirm match' })).toBeDisabled();
 });

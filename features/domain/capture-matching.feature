@@ -85,3 +85,32 @@ Feature: Capture matching handoff
     And no decision is saved until Confirm match is pressed
     And foreign or stale drag payloads are ignored
     And a matching reason may be omitted while reviewer and decision audit are retained
+
+  @UC-MATCH-011 @implemented
+  Scenario: Separate comparison work from observations without candidates
+    Given approved unmatched captures include revisits and observations with no eligible earlier tree
+    When a verifier opens capture matching
+    Then the default task lists observations with candidates using the same project distance and date policy as the comparison view
+    And a separate task lists observations without candidates
+    And the screen explains that no candidate does not prove a distinct new tree
+    And the queue explains that observations are ordered oldest first within the selected task
+
+  @UC-MATCH-012 @implemented
+  Scenario: Compare photographs without losing the selected evidence
+    Given a verifier is comparing a capture and an earlier tree in a narrow desktop panel
+    When they inspect candidates or enlarge the photographs
+    Then both photographs remain available side by side
+    And moving to another candidate clears the prior selection
+    And background candidate reordering does not silently replace the selected photograph
+    And a changed capture or tree version requires review again
+    And photographs, history and selection controls do not save a decision
+
+  @UC-MATCH-013 @implemented
+  Scenario: Save and continue without returning to deferred observations
+    Given a verifier skipped one observation and selected a later capture's tree
+    When they explicitly save that decision
+    Then the next relevant observation is shown rather than returning to the skipped first row
+    And a brief success message and visit count identify the saved decision
+    And a failed queue refresh is distinguished from a failed decision
+    And the already saved capture cannot be submitted again
+    And an uncertain retry of the same command retains its request identity
