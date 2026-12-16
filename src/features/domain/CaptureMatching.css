@@ -1,0 +1,113 @@
+.matching-workspace {
+  min-width: 0;
+}
+.matching-filters {
+  padding: 12px;
+  margin-bottom: 10px;
+}
+.matching-progress {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: 8px 0;
+}
+.matching-board {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+}
+.matching-card {
+  padding: 10px;
+  min-width: 0;
+}
+.matching-card-selected {
+  outline: 2px solid #78b723;
+  outline-offset: -2px;
+}
+.matching-image {
+  display: block;
+  width: 100%;
+  height: clamp(180px, 30vh, 320px);
+  object-fit: contain;
+  background: #f5f5f5;
+}
+.matching-photo-button {
+  display: block;
+  width: 100%;
+  padding: 0;
+  margin: 6px 0;
+  border: 0;
+  background: #f5f5f5;
+  cursor: zoom-in;
+}
+.matching-photo-button:focus-visible {
+  outline: 3px solid #477900;
+  outline-offset: 2px;
+}
+.matching-photo-missing,
+.matching-empty-comparison {
+  min-height: 180px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 12px;
+  background: #fafafa;
+}
+.matching-candidate-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.matching-details {
+  overflow-wrap: anywhere;
+  padding: 12px;
+  margin: 8px 0;
+}
+.matching-decision {
+  position: sticky;
+  bottom: 6px;
+  z-index: 5;
+  background: #fff;
+  padding: 10px 12px;
+  margin-top: 8px;
+  box-shadow: 0 -3px 12px #00000014;
+}
+.matching-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.matching-photo-dialog .matching-image {
+  height: min(65vh, 660px);
+}
+.matching-loading-navigation {
+  display: flex;
+  gap: 8px;
+}
+@media (max-width: 480px) {
+  .matching-board {
+    gap: 6px;
+  }
+  .matching-card {
+    padding: 6px;
+  }
+  .matching-image {
+    height: 190px;
+  }
+  .matching-progress {
+    font-size: 12px;
+  }
+  .matching-actions {
+    justify-content: space-between;
+  }
+  .matching-decision {
+    bottom: 0;
+  }
+}
