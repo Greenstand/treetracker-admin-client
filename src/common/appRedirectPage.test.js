@@ -11,7 +11,9 @@ const pageScript = html.match(/<script>([\s\S]*?)<\/script>/)[1];
 // own redirect is a no-op here and only the urls it builds are asserted.
 function links(search) {
   window.history.replaceState({}, '', `/app.html${search}`);
-  document.body.innerHTML = '<p id="status"></p><a id="store" href="#"></a>';
+  document.body.innerHTML =
+    '<p id="status"></p><a id="store" href="#"></a>' +
+    '<p id="store-web-line" hidden><a id="store-web" href="#"></a></p>';
   window.eval(pageScript);
   return window.treetrackerLinks;
 }
@@ -130,6 +132,16 @@ describe('app.html', () => {
       jest.advanceTimersByTime(1500);
 
       expect(button.style.display).toBe('inline-block');
+      expect(document.getElementById('store-web-line').hidden).toBe(false);
+      expect(document.getElementById('store-web').getAttribute('href')).toBe(
+        window.treetrackerLinks.storeUrl()
+      );
+      // jsdom reports each navigation as not implemented: only the app link
+      // was tried, never the web listing
+      const navigations = consoleError.mock.calls.filter((call) =>
+        String(call[0]).includes('Not implemented: navigation')
+      );
+      expect(navigations).toHaveLength(1);
       expect(document.getElementById('status').textContent).toContain(
         'Google Play'
       );

@@ -35,6 +35,9 @@
     <main>
       <p id="status">Opening Treetracker&hellip;</p>
       <a id="store" href="#">Get Treetracker on Google Play</a>
+      <p id="store-web-line" hidden>
+        <a id="store-web" href="#">Or open Google Play in the browser</a>
+      </p>
     </main>
     <script>
       (function () {
@@ -106,11 +109,14 @@
         // redirecting to the web listing.
         var storeButton = document.getElementById('store');
         storeButton.href = storeIntentUrl();
+        // for in-app browsers that can't open intent:// links
+        document.getElementById('store-web').href = storeUrl();
 
         var fallback = setTimeout(function () {
           document.getElementById('status').textContent =
             'Treetracker is not installed yet. Install it from Google Play:';
           storeButton.style.display = 'inline-block';
+          document.getElementById('store-web-line').hidden = false;
         }, FALLBACK_DELAY_MS);
 
         document.addEventListener('visibilitychange', function () {
