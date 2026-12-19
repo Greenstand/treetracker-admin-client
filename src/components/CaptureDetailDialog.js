@@ -21,6 +21,9 @@ import CopyNotification from './common/CopyNotification';
 import { CopyButton } from './common/CopyButton';
 import Country from './common/Country';
 import Skeleton from '@material-ui/lab/Skeleton';
+import SessionDetailDialog from './SessionDetailDialog';
+import fieldDataApi from '../api/fieldData';
+import log from 'loglevel';
 
 const useStyles = makeStyles((theme) => ({
   chipRoot: {
@@ -91,6 +94,8 @@ function CaptureDetailDialog(props) {
   const [snackbarLabel, setSnackbarLabel] = useState('');
   const [renderCapture, setRenderCapture] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [sessionId, setSessionId] = useState(null);
+  const [sessionOpen, setSessionOpen] = useState(false);
   const classes = useStyles();
 
   useEffect(() => {
@@ -142,6 +147,28 @@ function CaptureDetailDialog(props) {
   useEffect(() => {
     setIsLoading(true);
   }, [open]);
+
+  useEffect(() => {
+    setSessionId(null);
+
+    // the panel falls back to the capture uuid, which the numeric filter rejects
+    const referenceId = renderCapture?.reference_id;
+    if (!referenceId || !Number.isInteger(Number(referenceId))) {
+      return undefined;
+    }
+
+    let cancelled = false;
+    fieldDataApi
+      .getSessionIdByReferenceId(referenceId)
+      .then((id) => !cancelled && setSessionId(id))
+      .catch((err) => {
+        if (!cancelled) log.debug('session lookup failed', err);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [renderCapture?.reference_id]);
 
   function handleClose() {
     setSnackbarOpen(false);
@@ -259,6 +286,22 @@ function CaptureDetailDialog(props) {
               </Typography>
             </Grid>
           ))}
+          <Grid>
+            <Typography variant="subtitle1">Session</Typography>
+            <Typography variant="body1" className={classes.itemValue}>
+              {sessionId ? (
+                <Link
+                  component="button"
+                  underline="always"
+                  onClick={() => setSessionOpen(true)}
+                >
+                  View session
+                </Link>
+              ) : (
+                '---'
+              )}
+            </Typography>
+          </Grid>
           <Grid>
             <Typography variant="subtitle1">Country</Typography>
             <Typography variant="body1" className={classes.itemValue}>
@@ -378,6 +421,11 @@ function CaptureDetailDialog(props) {
             />
           </Grid>
         </Drawer>
+        <SessionDetailDialog
+          open={sessionOpen}
+          sessionId={sessionId}
+          onClose={() => setSessionOpen(false)}
+        />
       </>
     )
   );
