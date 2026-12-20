@@ -1,11 +1,13 @@
-import React, { useContext, useEffect, useRef } from 'react';
+import React, { useContext, useEffect, useRef, useState } from 'react';
 import { Redirect, useLocation } from 'react-router-dom';
 import Login from './Login';
+import ReleaseNote from './ReleaseNote';
 import { AppContext } from '../context/AppContext';
 import { loginToKeycloak } from '../auth/keycloak';
 import { LOGIN_PATH } from '../auth/constants';
+import { isReleaseNoteDue, markReleaseNoteSeen } from '../auth/releaseNote';
 
-function useKeycloakLoginRedirect() {
+function useKeycloakLoginRedirect(hold) {
   const { authStatus, isKeycloakEnabled, user } = useContext(AppContext);
   const location = useLocation();
   const redirectAttemptedRef = useRef(false);
@@ -17,6 +19,11 @@ function useKeycloakLoginRedirect() {
     }
 
     if (authStatus !== 'unauthenticated') {
+      return;
+    }
+
+    // The release note holds the redirect until the user reads it.
+    if (hold) {
       return;
     }
 
@@ -42,18 +49,32 @@ function useKeycloakLoginRedirect() {
       console.error('Keycloak login redirect failed', error);
       redirectAttemptedRef.current = false;
     });
-  }, [authStatus, isKeycloakEnabled, user, location]);
+  }, [authStatus, isKeycloakEnabled, user, location, hold]);
 }
 
 export default function LoginRoute() {
   const appContext = useContext(AppContext);
   const location = useLocation();
+  const [showReleaseNote, setShowReleaseNote] = useState(
+    () => appContext.isKeycloakEnabled && isReleaseNoteDue()
+  );
 
-  useKeycloakLoginRedirect();
+  useKeycloakLoginRedirect(showReleaseNote);
 
   if (appContext.user) {
     const from = location?.state?.from || { pathname: '/' };
     return <Redirect to={from} />;
+  }
+
+  if (showReleaseNote) {
+    return (
+      <ReleaseNote
+        onContinue={() => {
+          markReleaseNoteSeen();
+          setShowReleaseNote(false);
+        }}
+      />
+    );
   }
 
   return <Login />;
