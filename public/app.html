@@ -15,19 +15,36 @@
         margin: 0;
         color: #222;
       }
-      p {
+      main {
         text-align: center;
         padding: 0 24px;
+      }
+      #store {
+        display: none;
+        margin-top: 16px;
+        padding: 14px 24px;
+        border-radius: 8px;
+        background: #61892f;
+        color: #fff;
+        font-weight: 600;
+        text-decoration: none;
       }
     </style>
   </head>
   <body>
-    <p id="status">Opening Treetracker&hellip;</p>
+    <main>
+      <p id="status">Opening Treetracker&hellip;</p>
+      <a id="store" href="#">Get Treetracker on Google Play</a>
+      <p id="store-web-line" hidden>
+        <a id="store-web" href="#">Or open Google Play in the browser</a>
+      </p>
+    </main>
     <script>
       (function () {
         var PACKAGE = 'org.greenstand.android.TreeTracker';
         var APP_SCHEME = 'app://mobile.treetracker.org/org';
         var STORE = 'https://play.google.com/store/apps/details';
+        var PLAY_STORE_PACKAGE = 'com.android.vending';
         var FALLBACK_DELAY_MS = 1500;
 
         var params = new URLSearchParams(window.location.search);
@@ -42,39 +59,67 @@
           return query ? APP_SCHEME + '?' + query : APP_SCHEME;
         }
 
-        function storeUrl() {
-          // referrer is encoded once; Play decodes it before the app reads it
+        // the listing's query: package and, with an org, the referrer.
+        // referrer is encoded once; Play decodes it before the app reads it
+        function storeQuery() {
           var parts = [];
           if (orgId) parts.push('org_id=' + encodeURIComponent(orgId));
           if (orgName) parts.push('org_name=' + encodeURIComponent(orgName));
-          var url = STORE + '?id=' + encodeURIComponent(PACKAGE);
+          var query = 'id=' + encodeURIComponent(PACKAGE);
           if (parts.length) {
-            url += '&referrer=' + encodeURIComponent(parts.join('&'));
+            query += '&referrer=' + encodeURIComponent(parts.join('&'));
           }
-          return url;
+          return query;
         }
 
-        window.treetrackerLinks = { appUrl: appUrl, storeUrl: storeUrl };
+        function storeUrl() {
+          return STORE + '?' + storeQuery();
+        }
 
-        var store = storeUrl();
+        // Opens the Play Store app itself on the listing, with the referrer.
+        // Landing on the Google Play web page instead lost the org when the
+        // user tapped that page's own "open in the Play Store app" button: it
+        // drops the referrer (admin-client#1330). Falls back to the web
+        // listing where the Play Store app is missing.
+        function storeIntentUrl() {
+          return (
+            'intent://details?' +
+            storeQuery() +
+            '#Intent;scheme=market;package=' +
+            PLAY_STORE_PACKAGE +
+            ';S.browser_fallback_url=' +
+            encodeURIComponent(storeUrl()) +
+            ';end'
+          );
+        }
+
+        window.treetrackerLinks = {
+          appUrl: appUrl,
+          storeUrl: storeUrl,
+          storeIntentUrl: storeIntentUrl,
+        };
 
         if (!/android/i.test(navigator.userAgent)) {
-          window.location.replace(store);
+          window.location.replace(storeUrl());
           return;
         }
 
-        var fallback = setTimeout(function () {
-          document.getElementById('status').textContent =
-            'Taking you to Google Play…';
-          window.location.replace(store);
-        }, FALLBACK_DELAY_MS);
+        // Chrome opens an intent:// link from a script only with a user
+        // gesture, so on Android the page shows a button for it instead of
+        // redirecting to the web listing.
+        var storeButton = document.getElementById('store');
+        storeButton.href = storeIntentUrl();
+        // for in-app browsers that can't open intent:// links
+        document.getElementById('store-web').href = storeUrl();
 
-        document.addEventListener('visibilitychange', function () {
-          if (document.visibilityState === 'hidden') clearTimeout(fallback);
-        });
-        window.addEventListener('pagehide', function () {
-          clearTimeout(fallback);
-        });
+        // Never cancelled when the page is hidden: someone who switches away
+        // during the delay must still find the button when they come back.
+        setTimeout(function () {
+          document.getElementById('status').textContent =
+            "Don't have Treetracker yet? Install it from Google Play:";
+          storeButton.style.display = 'inline-block';
+          document.getElementById('store-web-line').hidden = false;
+        }, FALLBACK_DELAY_MS);
 
         window.location.replace(appUrl());
       })();
