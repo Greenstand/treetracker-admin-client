@@ -1,3 +1,11 @@
+# [1.108.0-keycloak.30](https://github.com/Greenstand/treetracker-admin-client/compare/v1.108.0-keycloak.29...v1.108.0-keycloak.30) (2026-12-21)
+
+
+### Features
+
+* **login:** add the release note state ([1ee6724](https://github.com/Greenstand/treetracker-admin-client/commit/1ee67242835cad8461bd367c95020bc23789d6e7))
+* **login:** show the note before the keycloak sign-in redirect ([80d7460](https://github.com/Greenstand/treetracker-admin-client/commit/80d746016e1f23b6658d55843fa128b4195ad8e4)), closes [Greenstand/treetracker-admin-client#1329](https://github.com/Greenstand/treetracker-admin-client/issues/1329)
+
 # [1.108.0-keycloak.29](https://github.com/Greenstand/treetracker-admin-client/compare/v1.108.0-keycloak.28...v1.108.0-keycloak.29) (2026-12-08)
 
 
