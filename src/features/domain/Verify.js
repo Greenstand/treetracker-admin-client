@@ -8,6 +8,7 @@ import {
   Checkbox,
   Dialog,
   DialogContent,
+  DialogActions,
   DialogTitle,
   FormControlLabel,
   Grid,
@@ -26,6 +27,7 @@ import PersonIcon from '@material-ui/icons/Person';
 import InfoIcon from '@material-ui/icons/InfoOutlined';
 import LocationIcon from '@material-ui/icons/LocationOn';
 import MapIcon from '@material-ui/icons/Map';
+import NatureIcon from '@material-ui/icons/Nature';
 import { useQueryClient } from '@tanstack/react-query';
 import GrowerAccount from './GrowerAccount';
 import { speciesLabel } from './speciesNames';
@@ -81,7 +83,27 @@ export default function Verify() {
     [error, setError] = useState(''),
     [notice, setNotice] = useState('');
   const [matchingTarget, setMatchingTarget] = useState(null);
+  const [sessionFirstObservations, setSessionFirstObservations] = useState(
+      false
+    ),
+    [firstObservationOverrides, setFirstObservationOverrides] = useState({}),
+    [confirmSession, setConfirmSession] = useState(false),
+    [confirmTrees, setConfirmTrees] = useState(false),
+    [pendingRegistration, setPendingRegistration] = useState(null);
+  const sessionQuery = useDomainData(
+    '/sessions',
+    { sessionId, size: 25 },
+    Boolean(sessionId)
+  );
+  const pendingInSession = Number(sessionQuery.data?.rows?.[0]?.pending || 0);
   const attempt = useRef({ key: '', id: '' });
+  useEffect(() => {
+    setSessionFirstObservations(false);
+    setFirstObservationOverrides({});
+    setConfirmSession(false);
+    setConfirmTrees(false);
+    setPendingRegistration(null);
+  }, [domain.organizationId, sessionId]);
   const query = useDomainData('/verification', {
     ...filters,
     sessionId: sessionId || undefined,
@@ -129,6 +151,40 @@ export default function Verify() {
     setSpeciesSearch('');
   }, [tagOrganizationId, speciesProjects]);
   const allowed = domain.permissions?.includes('verify_captures');
+  const isFirstObservation = (row) =>
+    Boolean(
+      row.can_approve &&
+        (firstObservationOverrides[row.id] ??
+          (sessionId && sessionFirstObservations))
+    );
+  const firstObservationCount = chosen.filter(isFirstObservation).length;
+  const retryRegistration = async (requestId, organizationId) => {
+    setSaving(true);
+    setError('');
+    try {
+      const result = await domainRequest(
+        '/verification/' + requestId + '/first-observations',
+        {
+          method: 'POST',
+          data: { organizationId },
+        }
+      );
+      setPendingRegistration(
+        result.pending
+          ? { requestId, organizationId, count: result.pending }
+          : null
+      );
+      setNotice(
+        result.registered + ' tree(s) registered. Approval was already saved.'
+      );
+      void query.refetch();
+      void cache.invalidateQueries({ queryKey: ['admin-domain'] });
+    } catch (failure) {
+      setError(errorMessage(failure));
+    } finally {
+      setSaving(false);
+    }
+  };
   const toggle = (row, checked, shiftKey = false) =>
     setSelected((current) => {
       const next = { ...current };
@@ -148,6 +204,7 @@ export default function Verify() {
       return next;
     });
   const submit = async () => {
+    setConfirmTrees(false);
     setSaving(true);
     setError('');
     setNotice('');
@@ -157,6 +214,9 @@ export default function Verify() {
       captures: chosen.map((row) => ({
         id: row.id,
         updated_at: row.updated_at,
+        ...(decision === 'approved' && isFirstObservation(row)
+          ? { first_observation: true }
+          : {}),
       })),
       morphology,
       age,
@@ -186,6 +246,16 @@ export default function Verify() {
           sessionId: sessions.length === 1 ? sessions[0] : null,
         });
       } else setMatchingTarget(null);
+      const registration = result.first_observations;
+      setPendingRegistration(
+        registration?.pending
+          ? {
+              requestId: attempt.current.id,
+              organizationId: domain.organizationId,
+              count: registration.pending,
+            }
+          : null
+      );
       setSelected({});
       attempt.current = { key: '', id: '' };
       setNotice(
@@ -194,7 +264,13 @@ export default function Verify() {
           decision +
           '.' +
           (decision === 'approved'
-            ? ' Saved in the new model; tree matching is pending.'
+            ? registration
+              ? ' ' +
+                registration.registered +
+                ' tree(s) registered; ' +
+                (chosen.length - registration.requested) +
+                ' capture(s) left for matching.'
+              : ' Saved in the new model; tree matching is pending.'
             : '')
       );
       setMorphology('seedling');
@@ -209,7 +285,8 @@ export default function Verify() {
         queryKey: ['admin-domain'],
         predicate: (item) =>
           item.queryKey.includes('/sessions') ||
-          item.queryKey.includes('/capture-tags'),
+          item.queryKey.includes('/capture-tags') ||
+          item.queryKey.includes('/dashboard'),
       });
     } catch (failure) {
       setError(errorMessage(failure));
@@ -308,6 +385,29 @@ export default function Verify() {
           </Alert>
         </Box>
       )}
+      {pendingRegistration && (
+        <Box mb={2}>
+          <Alert
+            severity="warning"
+            action={
+              <Button
+                disabled={saving}
+                onClick={() =>
+                  retryRegistration(
+                    pendingRegistration.requestId,
+                    pendingRegistration.organizationId
+                  )
+                }
+              >
+                Retry tree registration
+              </Button>
+            }
+          >
+            Approval saved. {pendingRegistration.count} capture(s) still need
+            tree registration. Do not approve them again.
+          </Alert>
+        </Box>
+      )}
       {!allowed && (
         <Alert severity="info">
           Your account does not have capture verification permission.
@@ -358,6 +458,62 @@ export default function Verify() {
               Select none
             </Button>
           </Box>
+          {sessionId && (
+            <Box
+              mb={2}
+              p={2}
+              style={{
+                background: '#f0f7e7',
+                border: '1px solid #79b320',
+                borderRadius: 4,
+              }}
+            >
+              <Box display="flex" alignItems="center" style={{ gap: 8 }}>
+                <NatureIcon color="primary" />
+                <Typography variant="subtitle1">
+                  First observations in this session
+                </Typography>
+              </Box>
+              <Typography variant="body2">
+                Mark trees tracked for the first time, including older trees.
+                Each approved flagged capture becomes a separate tree.
+              </Typography>
+              {sessionFirstObservations && (
+                <Typography variant="body2">
+                  <strong>Session flag on.</strong> Applies across all pages
+                  during this review. Uncheck any individual revisit below.
+                </Typography>
+              )}
+              <Button
+                color="primary"
+                variant="outlined"
+                disabled={
+                  saving ||
+                  !allowed ||
+                  !pendingInSession ||
+                  sessionQuery.isFetching
+                }
+                onClick={() => {
+                  if (sessionFirstObservations) {
+                    setSessionFirstObservations(false);
+                    setFirstObservationOverrides({});
+                  } else setConfirmSession(true);
+                }}
+              >
+                {sessionFirstObservations
+                  ? 'Clear session new-tree flags'
+                  : 'Mark session as first observations (' +
+                    pendingInSession +
+                    ' pending)'}
+              </Button>
+              {sessionQuery.isError && (
+                <Typography color="error">
+                  Session count unavailable. Retry loading the session before
+                  applying a session flag.
+                </Typography>
+              )}
+            </Box>
+          )}
           {query.isSuccess && !rows.length && (
             <Alert severity="info">
               No captures match this organization, session and review filter.
@@ -406,6 +562,43 @@ export default function Verify() {
                         {shortId(row.id)}
                       </Typography>
                     </Box>
+                    {row.can_approve && (
+                      <Box
+                        mb={1}
+                        px={1}
+                        style={{
+                          background: isFirstObservation(row)
+                            ? '#e8f5d5'
+                            : '#f5f5f5',
+                          borderRadius: 4,
+                        }}
+                      >
+                        <FormControlLabel
+                          label={
+                            <Typography variant="body2">
+                              <strong>First observation of a new tree</strong>
+                            </Typography>
+                          }
+                          control={
+                            <Checkbox
+                              color="primary"
+                              checked={isFirstObservation(row)}
+                              disabled={saving || !allowed}
+                              inputProps={{
+                                'aria-label':
+                                  'First observation for capture ' + row.id,
+                              }}
+                              onChange={(event) =>
+                                setFirstObservationOverrides((current) => ({
+                                  ...current,
+                                  [row.id]: event.target.checked,
+                                }))
+                              }
+                            />
+                          }
+                        />
+                      </Box>
+                    )}
                     <Button
                       fullWidth
                       onClick={() => setImage(row)}
@@ -531,9 +724,28 @@ export default function Verify() {
                           {row.tree_id
                             ? 'Matched to tree ' + shortId(row.tree_id)
                             : row.processed_capture_id
-                            ? 'Awaiting tree matching'
+                            ? row.first_observation
+                              ? 'First observation — tree registration pending'
+                              : 'Awaiting tree matching'
                             : 'Processed capture unavailable'}
                         </Typography>
+                        {row.first_observation_request_id &&
+                          row.processed_capture_id &&
+                          !row.tree_id && (
+                            <Button
+                              size="small"
+                              color="primary"
+                              disabled={saving || !allowed}
+                              onClick={() =>
+                                retryRegistration(
+                                  row.first_observation_request_id,
+                                  row.organization_id
+                                )
+                              }
+                            >
+                              Retry tree registration
+                            </Button>
+                          )}
                         {row.processed_capture_id && !row.tree_id && (
                           <MatchingLink
                             organizationId={row.organization_id}
@@ -609,6 +821,15 @@ export default function Verify() {
                 <Typography variant="h6">
                   Selected captures · {chosen.length}
                 </Typography>
+                {decision === 'approved' && (
+                  <Box my={2}>
+                    <Alert severity="info" icon={<NatureIcon />}>
+                      {firstObservationCount} selected capture(s) will create
+                      new tree records. Unflagged captures remain available for
+                      matching.
+                    </Alert>
+                  </Box>
+                )}
                 <ButtonGroup fullWidth size="small">
                   <Button
                     variant={decision === 'approved' ? 'contained' : 'outlined'}
@@ -701,7 +922,10 @@ export default function Verify() {
                       </RadioGroup>
                     </Box>
                     <Box mt={2}>
-                      <Typography id="capture-age-label">Age</Typography>
+                      <Typography id="capture-age-label">Tree age</Typography>
+                      <Typography variant="caption" color="textSecondary">
+                        Age is separate from first observation.
+                      </Typography>
                       <RadioGroup
                         row
                         aria-labelledby="capture-age-label"
@@ -767,6 +991,7 @@ export default function Verify() {
                       multiline
                       minRows={3}
                       variant="outlined"
+                      id="capture-rejection-reason"
                       label="Rejection reason"
                       required
                       value={reason}
@@ -788,7 +1013,11 @@ export default function Verify() {
                     (decision === 'approved' &&
                       chosen.some((row) => !row.can_approve))
                   }
-                  onClick={submit}
+                  onClick={() => {
+                    if (decision === 'approved' && firstObservationCount)
+                      setConfirmTrees(true);
+                    else void submit();
+                  }}
                 >
                   {saving
                     ? 'Saving…'
@@ -797,8 +1026,9 @@ export default function Verify() {
                 </Button>
                 <Box mt={2}>
                   <Typography variant="caption" color="textSecondary">
-                    Decisions are version-checked and logged. Approval does not
-                    automatically associate a capture with a tree.
+                    Decisions are version-checked and logged. Only captures
+                    explicitly flagged as first observations register new trees
+                    on approval.
                   </Typography>
                 </Box>
               </Box>
@@ -806,6 +1036,78 @@ export default function Verify() {
           </Box>
         </Grid>
       </Grid>
+      <Dialog
+        open={confirmSession}
+        onClose={() => setConfirmSession(false)}
+        fullWidth
+        maxWidth="sm"
+      >
+        <DialogTitle>Mark this session as first observations?</DialogTitle>
+        <DialogContent>
+          <Typography>
+            {pendingInSession} pending captures across all pages will be marked
+            during this review. Uncheck individual revisits before approval.
+          </Typography>
+          <Box mt={2}>
+            <Alert severity="warning">
+              Each approved flagged capture creates its own tree. Use this only
+              when these are distinct trees, not repeat photos of the same tree.
+              This does not approve captures.
+            </Alert>
+          </Box>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setConfirmSession(false)}>Cancel</Button>
+          <Button
+            color="primary"
+            variant="contained"
+            onClick={() => {
+              setSessionFirstObservations(true);
+              setFirstObservationOverrides({});
+              setConfirmSession(false);
+            }}
+          >
+            Mark session
+          </Button>
+        </DialogActions>
+      </Dialog>
+      <Dialog
+        open={confirmTrees}
+        onClose={() => !saving && setConfirmTrees(false)}
+        fullWidth
+        maxWidth="sm"
+      >
+        <DialogTitle>
+          Approve and register {firstObservationCount} new tree(s)?
+        </DialogTitle>
+        <DialogContent>
+          <Typography>
+            Approve {chosen.length} selected captures and create one separate
+            tree for each of the {firstObservationCount} flagged first
+            observations. Other approved captures will wait for matching.
+          </Typography>
+          <Box mt={2}>
+            <Alert severity="warning">
+              Confirm these are distinct trees being tracked for the first time,
+              not revisits or duplicate photos. Tree age does not determine
+              this.
+            </Alert>
+          </Box>
+        </DialogContent>
+        <DialogActions>
+          <Button disabled={saving} onClick={() => setConfirmTrees(false)}>
+            Cancel
+          </Button>
+          <Button
+            disabled={saving}
+            color="primary"
+            variant="contained"
+            onClick={submit}
+          >
+            Approve and register trees
+          </Button>
+        </DialogActions>
+      </Dialog>
       {grower && (
         <GrowerAccount
           growerId={grower.id}

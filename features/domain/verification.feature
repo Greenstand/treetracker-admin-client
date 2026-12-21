@@ -86,3 +86,49 @@ Feature: NDM capture approval and rejection
     And morphology choices share a row when space permits
     And age choices share a row when space permits
     And options wrap on narrow screens without changing selected values
+
+  @UC-VER-012 @implemented
+  Scenario: Explicitly register a first observation independently of tree age
+    Given a capture is awaiting verification and first observation is off by default
+    When the verifier marks it as a first observation and selects Over two years for age
+    And confirms approval and new tree registration
+    Then the capture is approved and linked to one new tree through the matching owner
+    And the verification intent and matching reviewer decision are audited
+
+  @UC-VER-013 @implemented
+  Scenario: Mark a session across pages with individual exceptions
+    Given a verifier is reviewing one session with pending captures on several pages
+    When they confirm Mark session as first observations
+    And uncheck a revisit individually
+    Then the default applies across pages during this review and the exception remains unchecked
+    And only selected flagged captures create trees when approved
+    And changing organization or session clears unsaved flag choices
+
+  @UC-VER-014 @implemented
+  Scenario: Rejected and unflagged observations create no trees
+    Given both first observations and revisits are selected
+    When captures are rejected with a reason
+    Then no processed capture or tree is created for those rejected captures
+    And approving an unflagged revisit leaves it available for matching
+
+  @UC-VER-015 @implemented
+  Scenario: Recover registration after approval was saved
+    Given a flagged approval committed but tree registration was interrupted
+    Then the screen says approval is saved and tree registration is pending
+    When an authorized verifier retries registration from the notice or approved capture card
+    Then the matching owner uses the persisted decision and original capture version
+    And retries create no duplicate tree, matching audit or TreeCreated event
+
+  @UC-VER-016 @implemented
+  Scenario: Keep changed captures for manual reconciliation
+    Given registration is pending and the processed capture changes after approval
+    When tree registration is retried
+    Then no tree is created using a silently refreshed version
+    And the capture remains pending for authorized manual review
+
+  @UC-VER-017 @implemented
+  Scenario: Require the matching owner before a flagged approval
+    Given the matching service does not support first observation registration
+    When a verifier submits a flagged approval
+    Then approval is refused before raw or processed captures are changed
+    And organization isolation and verification permissions remain enforced

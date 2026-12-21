@@ -44,7 +44,7 @@ Identity and Stripe interactions must use explicitly approved non-production fix
 - NDM writes use Stakeholder, Herbarium, Field Data, Treetracker and Contracts ownership. Existing legacy screens are labelled rather than silently called migrated.
 - Org user / Admin is a UI preview, not impersonation or reduced server privilege. Audit actors remain the real signed-in identity.
 - A saved empty species selection is different from inheritance; new projects start empty.
-- Approval records a raised matching event; manual NDM tree matching is implemented while automatic event publication/reconciliation remains pending.
+- Approval records a raised event. Explicit first-observation flags register new trees through the matching owner; unflagged approvals remain for manual matching. Automatic event publication/reconciliation remains pending.
 - Mobile session `project_id` upload support is pending; admin allocation correction is implemented.
 - Captures now reads and exports the scoped NDM directory; its old legacy providers and global tag catalogue are no longer mounted.
 - The Users view is the `org-admin-saas` directory, not a general grower or every-Keycloak-user list. No subscription and unavailable billing are distinct.

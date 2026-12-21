@@ -154,7 +154,8 @@
       ],
       "tests": [
         "src/features/domain/Verify.test.js",
-        "api:src/domain/verification.test.ts"
+        "api:src/domain/verification.test.ts",
+        "api:src/domain/firstObservations.test.ts"
       ]
     },
     {
