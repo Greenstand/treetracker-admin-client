@@ -146,5 +146,21 @@ describe('app.html', () => {
         'Google Play'
       );
     });
+
+    it('still shows the button when the user switches away during the delay', () => {
+      links('?org_id=42&org_name=Acme');
+      const visibility = jest
+        .spyOn(document, 'visibilityState', 'get')
+        .mockReturnValue('hidden');
+      document.dispatchEvent(new Event('visibilitychange'));
+      window.dispatchEvent(new Event('pagehide'));
+      visibility.mockRestore();
+
+      jest.advanceTimersByTime(1500);
+
+      expect(document.getElementById('store').style.display).toBe(
+        'inline-block'
+      );
+    });
   });
 });

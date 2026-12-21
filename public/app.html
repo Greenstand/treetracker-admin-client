@@ -112,19 +112,14 @@
         // for in-app browsers that can't open intent:// links
         document.getElementById('store-web').href = storeUrl();
 
-        var fallback = setTimeout(function () {
+        // Never cancelled when the page is hidden: someone who switches away
+        // during the delay must still find the button when they come back.
+        setTimeout(function () {
           document.getElementById('status').textContent =
-            'Treetracker is not installed yet. Install it from Google Play:';
+            "Don't have Treetracker yet? Install it from Google Play:";
           storeButton.style.display = 'inline-block';
           document.getElementById('store-web-line').hidden = false;
         }, FALLBACK_DELAY_MS);
-
-        document.addEventListener('visibilitychange', function () {
-          if (document.visibilityState === 'hidden') clearTimeout(fallback);
-        });
-        window.addEventListener('pagehide', function () {
-          clearTimeout(fallback);
-        });
 
         window.location.replace(appUrl());
       })();
