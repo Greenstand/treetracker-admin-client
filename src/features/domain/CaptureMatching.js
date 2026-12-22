@@ -44,7 +44,7 @@ function CandidateScore({ tree, selected = true }) {
         {score !== null ? ` · ${score}/10` : ''}
       </Typography>
       {score !== null && (
-        <Tooltip title="Distance within the 6 m search radius: 10 is closest, 1 is furthest. Date and project rules are eligibility checks. Photos are not analyzed; this is not a match probability.">
+        <Tooltip title="Distance within the 6 m search radius: 10 is closest, 1 is furthest. Date order and organization ownership are eligibility checks; project may change over time. Photos are not analyzed; this is not a match probability.">
           <Box
             role="meter"
             aria-label={
@@ -640,7 +640,8 @@ export default function CaptureMatching() {
             <Collapse in={rules}>
               <Alert severity="info">
                 Only approved, unmatched captures are listed. Eligible trees
-                must be in the same organization and project, within 6 metres.
+                must belong to the same organization, within 6 metres. A tree's
+                project can differ or change over time.
                 Their first observation must be at least 30 days earlier, and
                 this capture must be newer than their latest observation.
                 Proximity measures distance only; compare photos and history. No

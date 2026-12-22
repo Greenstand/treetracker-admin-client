@@ -19,12 +19,13 @@ Feature: Capture matching handoff
     And the panel eventually reflects the real matching outcome
 
   @UC-MATCH-003 @implemented
-  Scenario: Review approved unmatched captures within their session project
+  Scenario: Review captures against same-organization trees across projects
     Given a verifier chooses an organization and optionally a project or session
     When they open capture matching
     Then only approved active unmatched NDM captures in that scope are listed
     And candidates are active trees within six metres with an observation at least thirty days earlier
-    And all active tree history belongs to the same organization and project
+    And all active tree history belongs to the same organization
+    And tree observations may span projects, including null-project sessions
     And grower primary membership does not determine ownership
 
   @UC-MATCH-004 @implemented
@@ -90,7 +91,7 @@ Feature: Capture matching handoff
   Scenario: Separate comparison work from observations without candidates
     Given approved unmatched captures include revisits and observations with no eligible earlier tree
     When a verifier opens capture matching
-    Then the default task lists observations with candidates using the same project distance and date policy as the comparison view
+    Then the default task lists observations with candidates using the same organization, distance and date policy as the comparison view
     And a separate task lists observations without candidates
     And the screen explains that no candidate does not prove a distinct new tree
     And the queue explains that observations are ordered oldest first within the selected task
